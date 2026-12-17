@@ -21,18 +21,22 @@ Submodules
    /api/molecular_simulation_tools/slurm_manager/utils/index
 
 
-Attributes
-----------
+Functions
+---------
 
 .. autoapisummary::
 
-   molecular_simulation_tools.slurm_manager.msg
+   molecular_simulation_tools.slurm_manager.is_slurm_active
 
 
 Package Contents
 ----------------
 
-.. py:data:: msg
-   :value: 'Tried to import molecular_simulation_tools.slurm_manager, but slurm is not installed or not active'
+.. py:function:: is_slurm_active() -> bool
+
+   Run a command to find out if slurm is installed and active.
+
+   :returns: whether slurm is installed and active.
+   :rtype: bool
 
 

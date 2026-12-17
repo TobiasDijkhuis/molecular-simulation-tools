@@ -190,40 +190,43 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.is_number" title="molecular_simulation_tools.utils.is_number"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_number</span></code></a>(string) → bool</p></td>
 <td><p>Get whether a number can be converted to a float.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.is_valid_python_code" title="molecular_simulation_tools.utils.is_valid_python_code"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_valid_python_code</span></code></a>(code) → bool</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.is_slurm_active" title="molecular_simulation_tools.utils.is_slurm_active"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_slurm_active</span></code></a>() → bool</p></td>
+<td><p>Run a command to find out if slurm is installed and active.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.is_valid_python_code" title="molecular_simulation_tools.utils.is_valid_python_code"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_valid_python_code</span></code></a>(code) → bool</p></td>
 <td><p>Determine whether the string is valid python code.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.project_on_unit_sphere" title="molecular_simulation_tools.utils.project_on_unit_sphere"><code class="xref py py-obj docutils literal notranslate"><span class="pre">project_on_unit_sphere</span></code></a>(vector) → numpy.ndarray</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.project_on_unit_sphere" title="molecular_simulation_tools.utils.project_on_unit_sphere"><code class="xref py py-obj docutils literal notranslate"><span class="pre">project_on_unit_sphere</span></code></a>(vector) → numpy.ndarray</p></td>
 <td><p>Project a vector on the unit sphere, by dividing it by its length.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.sample_new_point" title="molecular_simulation_tools.utils.sample_new_point"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sample_new_point</span></code></a>(points, minimum_distance[, ...]) → numpy.ndarray</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.sample_new_point" title="molecular_simulation_tools.utils.sample_new_point"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sample_new_point</span></code></a>(points, minimum_distance[, ...]) → numpy.ndarray</p></td>
 <td><p>Generate a new point in a random direction that is a certain distance from other points.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.sample_random_new_atom_location" title="molecular_simulation_tools.utils.sample_random_new_atom_location"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sample_random_new_atom_location</span></code></a>(atoms_to_place, atoms, ...) → ase.Atoms</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.sample_random_new_atom_location" title="molecular_simulation_tools.utils.sample_random_new_atom_location"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sample_random_new_atom_location</span></code></a>(atoms_to_place, atoms, ...) → ase.Atoms</p></td>
 <td><p>Sample a random new location to place Atoms.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.sample_random_rotation" title="molecular_simulation_tools.utils.sample_random_rotation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sample_random_rotation</span></code></a>() → tuple[numpy.ndarray, float]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.sample_random_rotation" title="molecular_simulation_tools.utils.sample_random_rotation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sample_random_rotation</span></code></a>() → tuple[numpy.ndarray, float]</p></td>
 <td><p>Get a random rotation axis and rotation angle.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.to_bool" title="molecular_simulation_tools.utils.to_bool"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_bool</span></code></a>(string) → bool</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.to_bool" title="molecular_simulation_tools.utils.to_bool"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_bool</span></code></a>(string) → bool</p></td>
 <td><p>Convert a string to a bool.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.translate_to_center_of_cell" title="molecular_simulation_tools.utils.translate_to_center_of_cell"><code class="xref py py-obj docutils literal notranslate"><span class="pre">translate_to_center_of_cell</span></code></a>(atoms, position[, which]) → ase.Atoms</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.translate_to_center_of_cell" title="molecular_simulation_tools.utils.translate_to_center_of_cell"><code class="xref py py-obj docutils literal notranslate"><span class="pre">translate_to_center_of_cell</span></code></a>(atoms, position[, which]) → ase.Atoms</p></td>
 <td><p>Translate a <cite>position</cite> to the center of the cell.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.turn_grid_into_position_vectors" title="molecular_simulation_tools.utils.turn_grid_into_position_vectors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">turn_grid_into_position_vectors</span></code></a>(grid_matrices) → numpy.ndarray</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.turn_grid_into_position_vectors" title="molecular_simulation_tools.utils.turn_grid_into_position_vectors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">turn_grid_into_position_vectors</span></code></a>(grid_matrices) → numpy.ndarray</p></td>
 <td><p>Turn a grid created by <a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.meshgrid.html#numpy.meshgrid" title="(in NumPy v2.5)"><code class="xref py py-func docutils literal notranslate"><span class="pre">numpy.meshgrid()</span></code></a> into position vectors.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.unwrap_all_atoms_from_displacement" title="molecular_simulation_tools.utils.unwrap_all_atoms_from_displacement"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unwrap_all_atoms_from_displacement</span></code></a>(frames) → list[ase.Atoms]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.unwrap_all_atoms_from_displacement" title="molecular_simulation_tools.utils.unwrap_all_atoms_from_displacement"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unwrap_all_atoms_from_displacement</span></code></a>(frames) → list[ase.Atoms]</p></td>
 <td><p>Unwrap all atoms from a trajectory.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.unwrap_bulk_water" title="molecular_simulation_tools.utils.unwrap_bulk_water"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unwrap_bulk_water</span></code></a>(water_bulk[, cutoffs]) → ase.Atoms</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.unwrap_bulk_water" title="molecular_simulation_tools.utils.unwrap_bulk_water"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unwrap_bulk_water</span></code></a>(water_bulk[, cutoffs]) → ase.Atoms</p></td>
 <td><p>Unwrap bulk water along the z-axis.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.unwrap_trajectory_from_displacement" title="molecular_simulation_tools.utils.unwrap_trajectory_from_displacement"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unwrap_trajectory_from_displacement</span></code></a>(positions, cell) → numpy.ndarray</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.unwrap_trajectory_from_displacement" title="molecular_simulation_tools.utils.unwrap_trajectory_from_displacement"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unwrap_trajectory_from_displacement</span></code></a>(positions, cell) → numpy.ndarray</p></td>
 <td><p>Unwrap trajectory based on displacement between frames.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.verify_is_water_molecule" title="molecular_simulation_tools.utils.verify_is_water_molecule"><code class="xref py py-obj docutils literal notranslate"><span class="pre">verify_is_water_molecule</span></code></a>(indices, symbols) → None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.utils.verify_is_water_molecule" title="molecular_simulation_tools.utils.verify_is_water_molecule"><code class="xref py py-obj docutils literal notranslate"><span class="pre">verify_is_water_molecule</span></code></a>(indices, symbols) → None</p></td>
 <td><p>Verify that the indices and symbols correspond to a water molecule.</p></td>
 </tr>
 </tbody>
@@ -803,6 +806,20 @@ Recursive. Might be</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="molecular_simulation_tools.utils.is_slurm_active">
+<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.utils.</span></span><span class="sig-name descname"><span class="pre">is_slurm_active</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/utils.html#is_slurm_active"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.utils.is_slurm_active" title="Link to this definition"></a></dt>
+<dd><p>Run a command to find out if slurm is installed and active.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>whether slurm is installed and active.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
 </dd>
 </dl>
 </dd></dl>

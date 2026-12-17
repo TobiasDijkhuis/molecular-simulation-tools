@@ -230,12 +230,6 @@ Module Contents
 
 
 
-   .. py:attribute:: slurm
-      :type:  molecular_simulation_tools.slurm_manager.options.SlurmOptions | None
-      :value: None
-
-
-
 .. py:function:: benchmark(calc: ase.calculators.calculator.Calculator, frames: collections.abc.Iterable[ase.Atoms], *, time: bool = False, verbose: bool = False) -> list[ase.Atoms]
 
    Run the calculation of `frames` with `calc`.

@@ -48,6 +48,7 @@ Functions
    molecular_simulation_tools.utils.get_water_molecule_in_box
    molecular_simulation_tools.utils.icosahedron_unit_sphere
    molecular_simulation_tools.utils.is_number
+   molecular_simulation_tools.utils.is_slurm_active
    molecular_simulation_tools.utils.is_valid_python_code
    molecular_simulation_tools.utils.project_on_unit_sphere
    molecular_simulation_tools.utils.sample_new_point
@@ -472,6 +473,14 @@ Module Contents
    :type string: str
 
    :returns: Whether the string can be turned into a number.
+   :rtype: bool
+
+
+.. py:function:: is_slurm_active() -> bool
+
+   Run a command to find out if slurm is installed and active.
+
+   :returns: whether slurm is installed and active.
    :rtype: bool
 
 

@@ -15,7 +15,6 @@ Functions
 .. autoapisummary::
 
    molecular_simulation_tools.slurm_manager.utils.get_user
-   molecular_simulation_tools.slurm_manager.utils.is_slurm_active
    molecular_simulation_tools.slurm_manager.utils.same_submission_script_already_submitted
 
 
@@ -28,14 +27,6 @@ Module Contents
 
    :returns: user
    :rtype: str
-
-
-.. py:function:: is_slurm_active() -> bool
-
-   Run a command to find out if slurm is installed and active.
-
-   :returns: whether slurm is installed and active.
-   :rtype: bool
 
 
 .. py:function:: same_submission_script_already_submitted(submission_script_path: str | pathlib.Path) -> tuple[bool, int | None]
