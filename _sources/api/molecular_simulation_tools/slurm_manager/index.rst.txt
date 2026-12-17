@@ -3,6 +3,11 @@ molecular_simulation_tools.slurm_manager
 
 .. py:module:: molecular_simulation_tools.slurm_manager
 
+.. autoapi-nested-parse::
+
+   Tools to manage slurm jobs.
+
+
 
 Submodules
 ----------
@@ -12,6 +17,7 @@ Submodules
 
    /api/molecular_simulation_tools/slurm_manager/job/index
    /api/molecular_simulation_tools/slurm_manager/manager/index
+   /api/molecular_simulation_tools/slurm_manager/options/index
    /api/molecular_simulation_tools/slurm_manager/utils/index
 
 

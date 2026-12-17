@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>molecular_simulation_tools.eon &mdash; molecular-simulation-tools  documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
@@ -73,112 +73,140 @@
            <div itemprop="articleBody">
              
   <h1>Source code for molecular_simulation_tools.eon</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
+<span></span><span class="sd">"""Helper functions to run calculations with eOn v2."""</span>
 
-<span class="kn">import</span> <span class="nn">configparser</span>
-<span class="kn">import</span> <span class="nn">csv</span>
-<span class="kn">import</span> <span class="nn">inspect</span>
-<span class="kn">import</span> <span class="nn">re</span>
-<span class="kn">import</span> <span class="nn">subprocess</span>
-<span class="kn">import</span> <span class="nn">warnings</span>
-<span class="kn">from</span> <span class="nn">dataclasses</span> <span class="kn">import</span> <span class="n">dataclass</span>
-<span class="kn">from</span> <span class="nn">enum</span> <span class="kn">import</span> <span class="n">StrEnum</span><span class="p">,</span> <span class="n">auto</span><span class="p">,</span> <span class="n">unique</span>
-<span class="kn">from</span> <span class="nn">json</span> <span class="kn">import</span> <span class="n">loads</span>
-<span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>
-<span class="kn">from</span> <span class="nn">textwrap</span> <span class="kn">import</span> <span class="n">dedent</span>
-<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">NamedTuple</span><span class="p">,</span> <span class="n">TypeAlias</span><span class="p">,</span> <span class="n">get_type_hints</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
-<span class="kn">from</span> <span class="nn">ase</span> <span class="kn">import</span> <span class="n">Atoms</span>
-<span class="kn">from</span> <span class="nn">ase.calculators.calculator</span> <span class="kn">import</span> <span class="n">Calculator</span>
-<span class="kn">from</span> <span class="nn">ase.calculators.singlepoint</span> <span class="kn">import</span> <span class="n">SinglePointCalculator</span>
-<span class="kn">from</span> <span class="nn">ase.io.eon</span> <span class="kn">import</span> <span class="n">read_eon</span><span class="p">,</span> <span class="n">write_eon</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">configparser</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">StrEnum</span><span class="p">,</span> <span class="n">auto</span><span class="p">,</span> <span class="n">unique</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">json</span><span class="w"> </span><span class="kn">import</span> <span class="n">loads</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">textwrap</span><span class="w"> </span><span class="kn">import</span> <span class="n">dedent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">NamedTuple</span><span class="p">,</span> <span class="n">TypeAlias</span><span class="p">,</span> <span class="n">get_type_hints</span>
 
-<span class="kn">from</span> <span class="nn">molecular_simulation_tools.utils</span> <span class="kn">import</span> <span class="p">(</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.calculators.calculator</span><span class="w"> </span><span class="kn">import</span> <span class="n">Calculator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.calculators.singlepoint</span><span class="w"> </span><span class="kn">import</span> <span class="n">SinglePointCalculator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.io.eon</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_eon</span><span class="p">,</span> <span class="n">write_eon</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">molecular_simulation_tools.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">capitalize_each_word</span><span class="p">,</span>
     <span class="n">get_directory</span><span class="p">,</span>
-    <span class="n">set_current_directory</span><span class="p">,</span>
 <span class="p">)</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-    <span class="kn">from</span> <span class="nn">collections.abc</span> <span class="kn">import</span> <span class="n">Callable</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 
-<div class="viewcode-block" id="EON_JOB_REQUIRED_KEYS">
-<a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.EON_JOB_REQUIRED_KEYS">[docs]</a>
-<span class="n">EON_JOB_REQUIRED_KEYS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">&quot;Main&quot;</span><span class="p">,</span> <span class="s2">&quot;Potential&quot;</span><span class="p">})</span></div>
+<span class="n">_EON_JOB_REQUIRED_KEYS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"Main"</span><span class="p">,</span> <span class="s2">"Potential"</span><span class="p">})</span>
 
-
-<div class="viewcode-block" id="EON_ASE_CALC_INTERFACE">
-<a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.EON_ASE_CALC_INTERFACE">[docs]</a>
-<span class="n">EON_ASE_CALC_INTERFACE</span> <span class="o">=</span> <span class="s2">&quot;&quot;&quot;def _calculate(R, atomicNrs, box, calc):  # ruff: ignore[missing-type-function-argument, invalid-argument-name]</span>
+<span class="n">_EON_ASE_CALC_INTERFACE</span> <span class="o">=</span> <span class="s2">"""def _calculate(R, atomicNrs, box, calc):  # ruff: ignore[missing-type-function-argument, invalid-argument-name]</span>
 <span class="s2">    system = Atoms(symbols=atomicNrs, positions=R, pbc=True, cell=box)</span>
 <span class="s2">    system.calc = calc</span>
 <span class="s2">    forces = system.get_forces()</span>
 <span class="s2">    energy = system.get_potential_energy()</span>
 <span class="s2">    return energy, forces</span>
-<span class="s2">&quot;&quot;&quot;</span></div>
-
+<span class="s2">"""</span>
 
 <div class="viewcode-block" id="EON_ASE_DUMMY_CALC_INTERFACE">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.EON_ASE_DUMMY_CALC_INTERFACE">[docs]</a>
-<span class="n">EON_ASE_DUMMY_CALC_INTERFACE</span> <span class="o">=</span> <span class="n">dedent</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;    import numpy as np</span>
+<span class="n">EON_ASE_DUMMY_CALC_INTERFACE</span> <span class="o">=</span> <span class="n">dedent</span><span class="p">(</span><span class="s2">"""    import numpy as np</span>
 <span class="s2">    from ase import Atoms</span>
 <span class="s2">    from ase.calculators.calculator import Calculator, all_changes</span>
-<span class="s2">    </span>
-<span class="s2">    </span>
+
+
 <span class="s2">    class DummyCalculator(Calculator):</span>
 <span class="s2">        implemented_properties = [</span>
-<span class="s2">            &quot;energy&quot;,</span>
-<span class="s2">            &quot;forces&quot;,</span>
+<span class="s2">            "energy",</span>
+<span class="s2">            "forces",</span>
 <span class="s2">        ]</span>
-<span class="s2">    </span>
+
 <span class="s2">        def __init__(self, **kwargs):</span>
 <span class="s2">            Calculator.__init__(self, **kwargs)</span>
-<span class="s2">    </span>
+
 <span class="s2">        def calculate(  # ty: ignore[invalid-method-override]</span>
 <span class="s2">            self,</span>
 <span class="s2">            atoms: Atoms,</span>
-<span class="s2">            properties: list[str] = [&quot;energy&quot;],</span>
+<span class="s2">            properties: list[str] = ["energy"],</span>
 <span class="s2">            system_changes: list[str] = all_changes,</span>
 <span class="s2">        ) -&gt; None:</span>
 <span class="s2">            Calculator.calculate(self, atoms, properties, system_changes)</span>
-<span class="s2">            self.results[&quot;energy&quot;] = 0</span>
-<span class="s2">            self.results[&quot;forces&quot;] = np.zeros_like(atoms.positions)</span>
-<span class="s2">    </span>
-<span class="s2">    </span>
+<span class="s2">            self.results["energy"] = 0</span>
+<span class="s2">            self.results["forces"] = np.zeros_like(atoms.positions)</span>
+
+
 <span class="s2">    def ase_calc() -&gt; DummyCalculator:</span>
-<span class="s2">        return DummyCalculator()&quot;&quot;&quot;</span><span class="p">)</span></div>
+<span class="s2">        return DummyCalculator()"""</span><span class="p">)</span></div>
 
 
 
-<span class="k">def</span> <span class="nf">_verify_calc_function</span><span class="p">(</span><span class="n">ase_calc</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Calculator</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_verify_calc_function</span><span class="p">(</span><span class="n">ase_calc</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Calculator</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Verify that a function is valid for eOn v2 to use as an ASE calculator.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    ase_calc : Callable[[], Calculator]</span>
+<span class="sd">        Function that initializes an ASE Calculator</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If `ase_calc` is not a function.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If `ase_calc` takes arguments.</span>
+<span class="sd">    NameError</span>
+<span class="sd">        If `ase_calc` is not named ``ase_calc``.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If `ase_calc` does not return a subclass of</span>
+<span class="sd">        :class:`ase.calculators.calculator.Calculator"</span>
+
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">inspect</span><span class="o">.</span><span class="n">isfunction</span><span class="p">(</span><span class="n">ase_calc</span><span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">&quot;The ase_calc function is not a function.&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"The ase_calc function is not a function."</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
     <span class="n">sig</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">ase_calc</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">sig</span><span class="o">.</span><span class="n">parameters</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;The ase_calc function should not take any parameters, but found </span><span class="si">{</span><span class="n">sig</span><span class="o">.</span><span class="n">parameters</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"The ase_calc function should not take any arguments, but found </span><span class="si">{</span><span class="n">sig</span><span class="o">.</span><span class="n">parameters</span><span class="si">}</span><span class="s2">"</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">ase_calc</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">!=</span> <span class="s2">&quot;ase_calc&quot;</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;ase_calc function should be called &#39;ase_calc&#39;, but was called &#39;</span><span class="si">{</span><span class="n">ase_calc</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">&#39;&quot;</span>
+    <span class="k">if</span> <span class="n">ase_calc</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">!=</span> <span class="s2">"ase_calc"</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"ase_calc function should be called 'ase_calc', but was called '</span><span class="si">{</span><span class="n">ase_calc</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">'"</span>
         <span class="k">raise</span> <span class="ne">NameError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
     <span class="n">hints</span> <span class="o">=</span> <span class="n">get_type_hints</span><span class="p">(</span><span class="n">ase_calc</span><span class="p">)</span>
-    <span class="n">return_annotation</span> <span class="o">=</span> <span class="n">hints</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;return&quot;</span><span class="p">)</span>
+    <span class="n">return_annotation</span> <span class="o">=</span> <span class="n">hints</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"return"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">return_annotation</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Could not infer the return type of </span><span class="si">{</span><span class="n">ase_calc</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">. Add return type annotation&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Could not infer the return type of </span><span class="si">{</span><span class="n">ase_calc</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">. Add return type annotation"</span>
         <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="ne">SyntaxWarning</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
         <span class="k">return</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">return_annotation</span><span class="p">,</span> <span class="n">Calculator</span><span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Returned class by </span><span class="si">{</span><span class="n">ase_calc</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> is not a subclass of ASE Calculator.&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Returned class by </span><span class="si">{</span><span class="n">ase_calc</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> is not a subclass of ASE Calculator."</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="get_calc_string">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.get_calc_string">[docs]</a>
-<span class="k">def</span> <span class="nf">get_calc_string</span><span class="p">(</span><span class="n">ase_calc</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Calculator</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_calc_string</span><span class="p">(</span><span class="n">ase_calc</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Calculator</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get the code from a function that initializes an ASE calculator.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    ase_calc : Callable[[], Calculator]</span>
+<span class="sd">        Function called ``ase_calc`` that initializes an ASE Calculator.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    str</span>
+<span class="sd">        String representation of the code of `ase_calc`.</span>
+
+<span class="sd">    """</span>
     <span class="n">_verify_calc_function</span><span class="p">(</span><span class="n">ase_calc</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">inspect</span><span class="o">.</span><span class="n">getsource</span><span class="p">(</span><span class="n">ase_calc</span><span class="p">)</span></div>
 
@@ -186,21 +214,48 @@
 
 <div class="viewcode-block" id="write_calc_string">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.write_calc_string">[docs]</a>
-<span class="k">def</span> <span class="nf">write_calc_string</span><span class="p">(</span><span class="n">string</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="k">if</span> <span class="s2">&quot;from ase import Atoms&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">string</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">&quot;Atoms was not imported in setup. Add &#39;from ase import Atoms&#39;.&quot;</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_calc_string</span><span class="p">(</span><span class="n">string</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write a file string that defines how to initialize an ASE calculator.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    string : str</span>
+<span class="sd">        String to write. This must contain the ``def ase_calc`` that eOn v2 uses</span>
+<span class="sd">        to initialize the calculator.</span>
+<span class="sd">    path : str | Path</span>
+<span class="sd">        Path to write to.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If :class:`ase.Atoms` is not imported in `string`, or ``def ase_calc`` is not found</span>
+<span class="sd">        in `string`.</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="s2">"from ase import Atoms"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">string</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Atoms was not imported in setup. Add 'from ase import Atoms'."</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
-    <span class="k">if</span> <span class="s2">&quot;def ase_calc&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">string</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">&quot;&#39;def ase_calc&#39; was not found in string, so EON would not be able to initialize the calculator.&quot;</span>
+    <span class="k">if</span> <span class="s2">"def ase_calc"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">string</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"'def ase_calc' was not found in string, so EON would not be able to initialize the calculator."</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n\n\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">((</span><span class="n">string</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span> <span class="n">EON_ASE_CALC_INTERFACE</span><span class="p">)))</span></div>
+    <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">"</span><span class="se">\n\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">((</span><span class="n">string</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span> <span class="n">_EON_ASE_CALC_INTERFACE</span><span class="p">)))</span></div>
 
 
 
 <div class="viewcode-block" id="write_eon_structure">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.write_eon_structure">[docs]</a>
-<span class="k">def</span> <span class="nf">write_eon_structure</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_eon_structure</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write a structure or multiple structures in ``.con`` format.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    atoms : Atoms | list[Atoms]</span>
+<span class="sd">        Structure(s) to write.</span>
+<span class="sd">    path : str | Path</span>
+<span class="sd">        Filepath to write to</span>
+
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">Atoms</span><span class="p">):</span>
         <span class="n">atoms</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">atoms</span><span class="p">]</span>
     <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
@@ -208,12 +263,12 @@
     <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
         <span class="n">path</span><span class="o">.</span><span class="n">unlink</span><span class="p">()</span>
 
-    <span class="k">with</span> <span class="n">path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
         <span class="n">write_eon</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">atoms</span><span class="p">)</span></div>
 
 
 
-<span class="k">def</span> <span class="nf">_check_and_convert_eon_dict</span><span class="p">(</span><span class="n">dct</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_and_convert_eon_dict</span><span class="p">(</span><span class="n">dct</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
     <span class="n">checked_dct</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">dct</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">for</span> <span class="n">subkey</span><span class="p">,</span> <span class="n">subvalue</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -221,32 +276,55 @@
                 <span class="n">value</span><span class="p">[</span><span class="n">subkey</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">subvalue</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
         <span class="n">checked_dct</span><span class="p">[</span><span class="n">capitalize_each_word</span><span class="p">(</span><span class="n">key</span><span class="p">)]</span> <span class="o">=</span> <span class="n">value</span>
 
-    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">EON_JOB_REQUIRED_KEYS</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_EON_JOB_REQUIRED_KEYS</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">checked_dct</span><span class="p">:</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Missing key &#39;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">&#39; in checked_dct. Available keys: </span><span class="si">{</span><span class="n">checked_dct</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Missing key '</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">' in checked_dct. Available keys: </span><span class="si">{</span><span class="n">checked_dct</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span>
             <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">checked_dct</span>
 
 
 <div class="viewcode-block" id="write_eon_job">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.write_eon_job">[docs]</a>
-<span class="k">def</span> <span class="nf">write_eon_job</span><span class="p">(</span><span class="n">dct</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_eon_job</span><span class="p">(</span><span class="n">dct</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write a job for eOn v2.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    dct : dict[str, Any]</span>
+<span class="sd">        Dictionary for the job.</span>
+<span class="sd">    path : str | Path</span>
+<span class="sd">        Path to write to.</span>
+
+<span class="sd">    """</span>
     <span class="n">dct</span> <span class="o">=</span> <span class="n">_check_and_convert_eon_dict</span><span class="p">(</span><span class="n">dct</span><span class="p">)</span>
     <span class="n">parser</span> <span class="o">=</span> <span class="n">configparser</span><span class="o">.</span><span class="n">ConfigParser</span><span class="p">()</span>
     <span class="n">parser</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">dct</span><span class="p">)</span>
-    <span class="k">with</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
         <span class="n">parser</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">file</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="read_con_info">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.read_con_info">[docs]</a>
-<span class="k">def</span> <span class="nf">read_con_info</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
-    <span class="k">with</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_con_info</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Read the info dictionary or dictionaries in a ``.con`` file.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    path : str | Path</span>
+<span class="sd">        ``.con`` file to read.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    info_dicts : list[dict[str, Any]]</span>
+<span class="sd">        Loaded JSON line(s)</span>
+
+<span class="sd">    """</span>
+    <span class="k">with</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
         <span class="n">info_dicts</span> <span class="o">=</span> <span class="p">[</span>
             <span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">file</span>
-            <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;{&quot;</span><span class="p">)</span> <span class="ow">and</span> <span class="n">line</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&quot;}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"{"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">line</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
         <span class="p">]</span>
     <span class="k">return</span> <span class="n">info_dicts</span></div>
 
@@ -254,13 +332,33 @@
 
 <div class="viewcode-block" id="read_con_with_info">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.read_con_with_info">[docs]</a>
-<span class="k">def</span> <span class="nf">read_con_with_info</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_con_with_info</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]]:</span>
+<span class="w">    </span><span class="sd">"""Read a ``.con`` file, with its info lines.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    path : str | Path</span>
+<span class="sd">        Path to read.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    atoms : list[Atoms]</span>
+<span class="sd">        List of geometries in the file.</span>
+<span class="sd">    info_dicts : list[dict[str, Any]]</span>
+<span class="sd">        List of info dict lines.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If one of the ``info_dicts`` does not have a key ``energy``.</span>
+
+<span class="sd">    """</span>
     <span class="n">atoms</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]</span> <span class="o">=</span> <span class="n">read_eon</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="n">info_dicts</span> <span class="o">=</span> <span class="n">read_con_info</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">atom</span><span class="p">,</span> <span class="n">info_dict</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">info_dicts</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-        <span class="k">if</span> <span class="s2">&quot;energy&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+        <span class="k">if</span> <span class="s2">"energy"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span>
-        <span class="n">atom</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">SinglePointCalculator</span><span class="p">(</span><span class="n">atom</span><span class="p">,</span> <span class="n">energy</span><span class="o">=</span><span class="n">info_dict</span><span class="p">[</span><span class="s2">&quot;energy&quot;</span><span class="p">])</span>
+        <span class="n">atom</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">SinglePointCalculator</span><span class="p">(</span><span class="n">atom</span><span class="p">,</span> <span class="n">energy</span><span class="o">=</span><span class="n">info_dict</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">])</span>
     <span class="k">return</span> <span class="n">atoms</span><span class="p">,</span> <span class="n">info_dicts</span></div>
 
 
@@ -277,7 +375,9 @@
 
 <div class="viewcode-block" id="NEBData">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.NEBData">[docs]</a>
-<span class="k">class</span> <span class="nc">NEBData</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">NEBData</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data about the NEB path."""</span>
+
 <div class="viewcode-block" id="NEBData.img">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.NEBData.img">[docs]</a>
     <span class="n">img</span><span class="p">:</span> <span class="n">OneDIntArray</span></div>
@@ -299,42 +399,49 @@
 
 <div class="viewcode-block" id="read_neb_data">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.read_neb_data">[docs]</a>
-<span class="k">def</span> <span class="nf">read_neb_data</span><span class="p">(</span><span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NEBData</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_neb_data</span><span class="p">(</span><span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NEBData</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read a ``"neb.data"`` file.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    filepath : str | Path</span>
+<span class="sd">        Path to the file.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    NEBData</span>
+<span class="sd">        Data about the NEB path.</span>
+
+<span class="sd">    """</span>
     <span class="k">with</span> <span class="n">Path</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">()</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
-        <span class="n">reader</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">reader</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">delimiter</span><span class="o">=</span><span class="s2">&quot; &quot;</span><span class="p">,</span> <span class="n">skipinitialspace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">reader</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">reader</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">delimiter</span><span class="o">=</span><span class="s2">" "</span><span class="p">,</span> <span class="n">skipinitialspace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
         <span class="n">dct</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">next</span><span class="p">(</span><span class="n">reader</span><span class="p">)}</span>
         <span class="n">keys</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">dct</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
         <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">reader</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">col</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">row</span><span class="p">):</span>
                 <span class="n">dct</span><span class="p">[</span><span class="n">keys</span><span class="p">[</span><span class="n">col</span><span class="p">]]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
-    <span class="n">img</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dct</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;img&quot;</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">img</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dct</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"img"</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">NEBData</span><span class="p">(</span><span class="n">img</span><span class="o">=</span><span class="n">img</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">dct</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span></div>
 
 
 
-<div class="viewcode-block" id="RE_NEB_CONVERGED">
-<a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.RE_NEB_CONVERGED">[docs]</a>
-<span class="n">RE_NEB_CONVERGED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;^NEB converged&quot;</span><span class="p">)</span></div>
-
-<div class="viewcode-block" id="RE_NEB_FAILED">
-<a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.RE_NEB_FAILED">[docs]</a>
-<span class="n">RE_NEB_FAILED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;^Nudged elastic band, too many iterations.&quot;</span><span class="p">)</span></div>
-
-<div class="viewcode-block" id="RE_POTENTIAL_CALLS">
-<a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.RE_POTENTIAL_CALLS">[docs]</a>
-<span class="n">RE_POTENTIAL_CALLS</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;called potential ([0-9]+) times&quot;</span><span class="p">)</span></div>
-
+<span class="n">_RE_NEB_CONVERGED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^NEB converged"</span><span class="p">)</span>
+<span class="n">_RE_NEB_FAILED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^Nudged elastic band, too many iterations."</span><span class="p">)</span>
+<span class="n">_RE_NEB_INTERRUPTED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="s2">"ASE calculator Python error: KeyboardInterrupt"</span><span class="p">)</span>
+<span class="n">_RE_POTENTIAL_CALLS</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"called potential ([0-9]+) times"</span><span class="p">)</span>
 <div class="viewcode-block" id="EON_LOG_FILEPATH">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.EON_LOG_FILEPATH">[docs]</a>
-<span class="n">EON_LOG_FILEPATH</span> <span class="o">=</span> <span class="s2">&quot;client_quill.log&quot;</span></div>
+<span class="n">EON_LOG_FILEPATH</span> <span class="o">=</span> <span class="s2">"client_quill.log"</span></div>
 
 
 
 <span class="nd">@unique</span>
 <div class="viewcode-block" id="NEBStatus">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.NEBStatus">[docs]</a>
-<span class="k">class</span> <span class="nc">NEBStatus</span><span class="p">(</span><span class="n">StrEnum</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">NEBStatus</span><span class="p">(</span><span class="n">StrEnum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Status of the NEB."""</span>
+
 <div class="viewcode-block" id="NEBStatus.CONVERGED">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.NEBStatus.CONVERGED">[docs]</a>
     <span class="n">CONVERGED</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
@@ -347,6 +454,10 @@
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.NEBStatus.RUNNING">[docs]</a>
     <span class="n">RUNNING</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
 
+<div class="viewcode-block" id="NEBStatus.INTERRUPTED">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.NEBStatus.INTERRUPTED">[docs]</a>
+    <span class="n">INTERRUPTED</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
 <div class="viewcode-block" id="NEBStatus.UNKNOWN">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.NEBStatus.UNKNOWN">[docs]</a>
     <span class="n">UNKNOWN</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
@@ -357,7 +468,9 @@
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">kw_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <div class="viewcode-block" id="NEBInfo">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.NEBInfo">[docs]</a>
-<span class="k">class</span> <span class="nc">NEBInfo</span><span class="p">:</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">NEBInfo</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Info about the NEB run."""</span>
+
 <div class="viewcode-block" id="NEBInfo.status">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.NEBInfo.status">[docs]</a>
     <span class="n">status</span><span class="p">:</span> <span class="n">NEBStatus</span></div>
@@ -375,29 +488,30 @@
     <span class="n">force_convergence</span><span class="p">:</span> <span class="n">OneDFloatArray</span></div>
 
 
+    <span class="nd">@property</span>
 <div class="viewcode-block" id="NEBInfo.converged">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.NEBInfo.converged">[docs]</a>
-    <span class="k">def</span> <span class="nf">converged</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Whether the NEB job converged.</span>
-
-<span class="sd">        Returns</span>
-<span class="sd">        -------</span>
-<span class="sd">        bool</span>
-<span class="sd">            Whether the NEB converged.</span>
-
-<span class="sd">        &quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">converged</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether the NEB job converged."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">NEBStatus</span><span class="o">.</span><span class="n">CONVERGED</span></div>
 </div>
 
 
 
-<span class="k">def</span> <span class="nf">_read_iteration_info_from_lines</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">OneDFloatArray</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_read_iteration_info_from_lines</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">OneDFloatArray</span><span class="p">]:</span>
+    <span class="n">re_optimization_start</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"iteration\s+step size"</span><span class="p">)</span>
+    <span class="n">start_idx</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">end_idx</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">for</span> <span class="n">line_nr</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
-        <span class="k">if</span> <span class="s2">&quot;iteration    step size&quot;</span> <span class="ow">in</span> <span class="n">line</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">re_optimization_start</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">start_idx</span> <span class="o">=</span> <span class="n">line_nr</span> <span class="o">+</span> <span class="mi">2</span>
         <span class="k">elif</span> <span class="n">get_status_from_line</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">end_idx</span> <span class="o">=</span> <span class="n">line_nr</span>
+
+    <span class="k">if</span> <span class="n">start_idx</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">joined_lines</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Could not infer starting index of optimization from lines. Lines:</span><span class="se">\n</span><span class="si">{</span><span class="n">joined_lines</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
     <span class="n">iteration_lines</span> <span class="o">=</span> <span class="p">[</span>
         <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
@@ -413,25 +527,54 @@
 
 <div class="viewcode-block" id="get_status_from_line">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.get_status_from_line">[docs]</a>
-<span class="k">def</span> <span class="nf">get_status_from_line</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NEBStatus</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="n">m</span> <span class="o">=</span> <span class="n">RE_NEB_CONVERGED</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_status_from_line</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NEBStatus</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get the status of the NEB from a line in a log file.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    line : str</span>
+<span class="sd">        Line in :data:`EON_LOG_FILEPATH` file.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    NEBStatus | None</span>
+<span class="sd">        Status, or None if it could not be determined from this line.</span>
+
+<span class="sd">    """</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">_RE_NEB_CONVERGED</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">m</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">NEBStatus</span><span class="o">.</span><span class="n">CONVERGED</span>
-    <span class="n">m</span> <span class="o">=</span> <span class="n">RE_NEB_FAILED</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">_RE_NEB_FAILED</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">m</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">NEBStatus</span><span class="o">.</span><span class="n">TOO_MANY_ITERATIONS</span></div>
+        <span class="k">return</span> <span class="n">NEBStatus</span><span class="o">.</span><span class="n">TOO_MANY_ITERATIONS</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">_RE_NEB_INTERRUPTED</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">m</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">NEBStatus</span><span class="o">.</span><span class="n">INTERRUPTED</span></div>
 
 
 
 <div class="viewcode-block" id="read_eon_quill_log">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.read_eon_quill_log">[docs]</a>
-<span class="k">def</span> <span class="nf">read_eon_quill_log</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NEBInfo</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_eon_quill_log</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NEBInfo</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read the eOn v2 quill log.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    path : str | Path</span>
+<span class="sd">        Path to the logfile.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    NEBInfo</span>
+<span class="sd">        Info about the NEB run</span>
+
+<span class="sd">    """</span>
     <span class="n">num_potential_evaluations</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">status</span> <span class="o">=</span> <span class="n">NEBStatus</span><span class="o">.</span><span class="n">UNKNOWN</span>
 
-    <span class="n">lines</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">:</span>
-        <span class="n">m</span> <span class="o">=</span> <span class="n">RE_POTENTIAL_CALLS</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+        <span class="n">m</span> <span class="o">=</span> <span class="n">_RE_POTENTIAL_CALLS</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">m</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">num_potential_evaluations</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
             <span class="k">continue</span>
@@ -455,14 +598,27 @@
 
 <div class="viewcode-block" id="run_eon_job">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/eon/index.html#molecular_simulation_tools.eon.run_eon_job">[docs]</a>
-<span class="k">def</span> <span class="nf">run_eon_job</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">CompletedProcess</span><span class="p">:</span>
-    <span class="k">with</span> <span class="n">set_current_directory</span><span class="p">(</span><span class="n">get_directory</span><span class="p">(</span><span class="n">path</span><span class="p">)):</span>
-        <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
-            <span class="p">[</span><span class="s2">&quot;eonclient&quot;</span><span class="p">],</span>
-            <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-            <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-            <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_eon_job</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">CompletedProcess</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run the eOn job in a certain directory.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    path : str | Path</span>
+<span class="sd">        Path to the directory or eOn input file.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    result : subprocess.CompletedProcess</span>
+<span class="sd">        Process that was run.</span>
+
+<span class="sd">    """</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+        <span class="p">[</span><span class="s2">"eonclient"</span><span class="p">],</span>
+        <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">cwd</span><span class="o">=</span><span class="n">get_directory</span><span class="p">(</span><span class="n">path</span><span class="p">),</span>
+    <span class="p">)</span>
     <span class="k">return</span> <span class="n">result</span></div>
 
 </pre></div>

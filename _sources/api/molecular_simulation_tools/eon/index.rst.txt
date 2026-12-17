@@ -3,21 +3,21 @@ molecular_simulation_tools.eon
 
 .. py:module:: molecular_simulation_tools.eon
 
+.. autoapi-nested-parse::
+
+   Helper functions to run calculations with eOn v2.
+
+
 
 Attributes
 ----------
 
 .. autoapisummary::
 
-   molecular_simulation_tools.eon.EON_ASE_CALC_INTERFACE
    molecular_simulation_tools.eon.EON_ASE_DUMMY_CALC_INTERFACE
-   molecular_simulation_tools.eon.EON_JOB_REQUIRED_KEYS
    molecular_simulation_tools.eon.EON_LOG_FILEPATH
    molecular_simulation_tools.eon.OneDFloatArray
    molecular_simulation_tools.eon.OneDIntArray
-   molecular_simulation_tools.eon.RE_NEB_CONVERGED
-   molecular_simulation_tools.eon.RE_NEB_FAILED
-   molecular_simulation_tools.eon.RE_POTENTIAL_CALLS
 
 
 Classes
@@ -55,6 +55,11 @@ Module Contents
    Bases: :py:obj:`NamedTuple`
 
 
+   Data about the NEB path.
+
+   Initialize self.  See help(type(self)) for accurate signature.
+
+
    .. py:attribute:: energy
       :type:  OneDFloatArray
 
@@ -73,13 +78,14 @@ Module Contents
 
 .. py:class:: NEBInfo
 
-   .. py:method:: converged() -> bool
+   Info about the NEB run.
+
+
+   .. py:property:: converged
+      :type: bool
+
 
       Whether the NEB job converged.
-
-      :returns: Whether the NEB converged.
-      :rtype: bool
-
 
 
    .. py:attribute:: force_convergence
@@ -103,12 +109,15 @@ Module Contents
    Bases: :py:obj:`enum.StrEnum`
 
 
-   Enum where members are also (and must be) strings
+   Status of the NEB.
 
    Initialize self.  See help(type(self)) for accurate signature.
 
 
    .. py:attribute:: CONVERGED
+
+
+   .. py:attribute:: INTERRUPTED
 
 
    .. py:attribute:: RUNNING
@@ -122,50 +131,118 @@ Module Contents
 
 .. py:function:: get_calc_string(ase_calc: collections.abc.Callable[[], ase.calculators.calculator.Calculator]) -> str
 
+   Get the code from a function that initializes an ASE calculator.
+
+   :param ase_calc: Function called ``ase_calc`` that initializes an ASE Calculator.
+   :type ase_calc: Callable[[], Calculator]
+
+   :returns: String representation of the code of `ase_calc`.
+   :rtype: str
+
+
 .. py:function:: get_status_from_line(line: str) -> NEBStatus | None
+
+   Get the status of the NEB from a line in a log file.
+
+   :param line: Line in :data:`EON_LOG_FILEPATH` file.
+   :type line: str
+
+   :returns: Status, or None if it could not be determined from this line.
+   :rtype: NEBStatus | None
+
 
 .. py:function:: read_con_info(path: str | pathlib.Path) -> list[dict[str, Any]]
 
+   Read the info dictionary or dictionaries in a ``.con`` file.
+
+   :param path: ``.con`` file to read.
+   :type path: str | Path
+
+   :returns: **info_dicts** -- Loaded JSON line(s)
+   :rtype: list[dict[str, Any]]
+
+
 .. py:function:: read_con_with_info(path: str | pathlib.Path) -> tuple[list[ase.Atoms], list[dict[str, Any]]]
+
+   Read a ``.con`` file, with its info lines.
+
+   :param path: Path to read.
+   :type path: str | Path
+
+   :returns: * **atoms** (*list[Atoms]*) -- List of geometries in the file.
+             * **info_dicts** (*list[dict[str, Any]]*) -- List of info dict lines.
+
+   :raises ValueError: If one of the ``info_dicts`` does not have a key ``energy``.
+
 
 .. py:function:: read_eon_quill_log(path: str | pathlib.Path) -> NEBInfo
 
+   Read the eOn v2 quill log.
+
+   :param path: Path to the logfile.
+   :type path: str | Path
+
+   :returns: Info about the NEB run
+   :rtype: NEBInfo
+
+
 .. py:function:: read_neb_data(filepath: str | pathlib.Path) -> NEBData
+
+   Read a ``"neb.data"`` file.
+
+   :param filepath: Path to the file.
+   :type filepath: str | Path
+
+   :returns: Data about the NEB path.
+   :rtype: NEBData
+
 
 .. py:function:: run_eon_job(path: str | pathlib.Path) -> subprocess.CompletedProcess
 
+   Run the eOn job in a certain directory.
+
+   :param path: Path to the directory or eOn input file.
+   :type path: str | Path
+
+   :returns: **result** -- Process that was run.
+   :rtype: subprocess.CompletedProcess
+
+
 .. py:function:: write_calc_string(string: str, path: str | pathlib.Path) -> None
+
+   Write a file string that defines how to initialize an ASE calculator.
+
+   :param string: String to write. This must contain the ``def ase_calc`` that eOn v2 uses
+                  to initialize the calculator.
+   :type string: str
+   :param path: Path to write to.
+   :type path: str | Path
+
+   :raises ValueError: If :class:`ase.Atoms` is not imported in `string`, or ``def ase_calc`` is not found
+       in `string`.
+
 
 .. py:function:: write_eon_job(dct: dict[str, Any], path: str | pathlib.Path) -> None
 
+   Write a job for eOn v2.
+
+   :param dct: Dictionary for the job.
+   :type dct: dict[str, Any]
+   :param path: Path to write to.
+   :type path: str | Path
+
+
 .. py:function:: write_eon_structure(atoms: ase.Atoms | list[ase.Atoms], path: str | pathlib.Path) -> None
 
-.. py:data:: EON_ASE_CALC_INTERFACE
-   :value: Multiline-String
+   Write a structure or multiple structures in ``.con`` format.
 
-   .. raw:: html
-
-      <details><summary>Show Value</summary>
-
-   .. code-block:: python
-
-      """def _calculate(R, atomicNrs, box, calc):  # ruff: ignore[missing-type-function-argument, invalid-argument-name]
-          system = Atoms(symbols=atomicNrs, positions=R, pbc=True, cell=box)
-          system.calc = calc
-          forces = system.get_forces()
-          energy = system.get_potential_energy()
-          return energy, forces
-      """
-
-   .. raw:: html
-
-      </details>
-
+   :param atoms: Structure(s) to write.
+   :type atoms: Atoms | list[Atoms]
+   :param path: Filepath to write to
+   :type path: str | Path
 
 
 .. py:data:: EON_ASE_DUMMY_CALC_INTERFACE
-
-.. py:data:: EON_JOB_REQUIRED_KEYS
 
 .. py:data:: EON_LOG_FILEPATH
    :value: 'client_quill.log'
@@ -178,10 +255,4 @@ Module Contents
 .. py:type:: OneDIntArray
    :canonical: np.ndarray[tuple[int], np.dtype[np.int_]]
 
-
-.. py:data:: RE_NEB_CONVERGED
-
-.. py:data:: RE_NEB_FAILED
-
-.. py:data:: RE_POTENTIAL_CALLS
 

@@ -7,7 +7,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>molecular_simulation_tools.cli &mdash; molecular-simulation-tools  documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -24,7 +24,7 @@
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="molecular_simulation_tools.connectivity" href="../connectivity/index.html" />
-    <link rel="prev" title="molecular_simulation_tools" href="../index.html" /> 
+    <link rel="prev" title="molecular_simulation_tools.benchmark" href="../benchmark/index.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -51,6 +51,7 @@
 <li class="toctree-l1 current"><a class="reference internal" href="../../index.html">API Reference</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="../index.html">molecular_simulation_tools</a><ul class="current">
 <li class="toctree-l3 current"><a class="reference internal" href="../index.html#submodules">Submodules</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="../benchmark/index.html">molecular_simulation_tools.benchmark</a></li>
 <li class="toctree-l4 current"><a class="current reference internal" href="#">molecular_simulation_tools.cli</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../connectivity/index.html">molecular_simulation_tools.connectivity</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../eon/index.html">molecular_simulation_tools.eon</a></li>
@@ -98,25 +99,15 @@
   <section id="module-molecular_simulation_tools.cli">
 <span id="molecular-simulation-tools-cli"></span><h1>molecular_simulation_tools.cli<a class="headerlink" href="#module-molecular_simulation_tools.cli" title="Link to this heading"></a></h1>
 <p>Command-line interface.</p>
-<section id="attributes">
-<h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading"></a></h2>
-<table class="autosummary longtable docutils align-default">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.cli.app" title="molecular_simulation_tools.cli.app"><code class="xref py py-obj docutils literal notranslate"><span class="pre">app</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-</tbody>
-</table>
-</section>
 <section id="functions">
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading"></a></h2>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.cli.gui" title="molecular_simulation_tools.cli.gui"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gui</span></code></a>(], block, typer.Option] = False) → None)</p></td>
-<td><p>View a molecular geometry. Reads more filetypes than 'ase gui'.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.cli.get_argument_parser" title="molecular_simulation_tools.cli.get_argument_parser"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_argument_parser</span></code></a>() → argparse.ArgumentParser</p></td>
+<td><p>Get the argument parser.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.cli.null" title="molecular_simulation_tools.cli.null"><code class="xref py py-obj docutils literal notranslate"><span class="pre">null</span></code></a>(→ None)</p></td>
-<td><p>Do nothing.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.cli.main" title="molecular_simulation_tools.cli.main"><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code></a>() → None</p></td>
+<td><p>Run the CLI.</p></td>
 </tr>
 </tbody>
 </table>
@@ -124,21 +115,24 @@
 <section id="module-contents">
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading"></a></h2>
 <dl class="py function">
-<dt class="sig sig-object py" id="molecular_simulation_tools.cli.gui">
-<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.cli.</span></span><span class="sig-name descname"><span class="pre">gui</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Annotated</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.14)"><span class="pre">pathlib.Path</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">typer.Argument</span><span class="p"><span class="pre">(</span></span><span class="n"><span class="pre">help</span></span><span class="o"><span class="pre">=</span></span><span class="s"><span class="pre">'Path</span> <span class="pre">to</span> <span class="pre">the</span> <span class="pre">structure.'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">exists</span></span><span class="o"><span class="pre">=</span></span><span class="k"><span class="pre">True</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">file_okay</span></span><span class="o"><span class="pre">=</span></span><span class="k"><span class="pre">True</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">dir_okay</span></span><span class="o"><span class="pre">=</span></span><span class="k"><span class="pre">False</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">readable</span></span><span class="o"><span class="pre">=</span></span><span class="k"><span class="pre">True</span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Annotated</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.14)"><span class="pre">bool</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">typer.Option</span><span class="p"><span class="pre">(</span></span><span class="n"><span class="pre">help</span></span><span class="o"><span class="pre">=</span></span><span class="s"><span class="pre">'Whether</span> <span class="pre">to</span> <span class="pre">block</span> <span class="pre">while</span> <span class="pre">the</span> <span class="pre">file</span> <span class="pre">is</span> <span class="pre">shown.'</span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.14)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/cli.html#gui"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.cli.gui" title="Link to this definition"></a></dt>
-<dd><p>View a molecular geometry. Reads more filetypes than ‘ase gui’.</p>
+<dt class="sig sig-object py" id="molecular_simulation_tools.cli.get_argument_parser">
+<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.cli.</span></span><span class="sig-name descname"><span class="pre">get_argument_parser</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/argparse.html#argparse.ArgumentParser" title="(in Python v3.15)"><span class="pre">argparse.ArgumentParser</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/cli.html#get_argument_parser"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.cli.get_argument_parser" title="Link to this definition"></a></dt>
+<dd><p>Get the argument parser.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>parser</strong> – Parser with all commands for mlt attached.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/library/argparse.html#argparse.ArgumentParser" title="(in Python v3.15)">argparse.ArgumentParser</a></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="molecular_simulation_tools.cli.null">
-<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.cli.</span></span><span class="sig-name descname"><span class="pre">null</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.14)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/cli.html#null"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.cli.null" title="Link to this definition"></a></dt>
-<dd><p>Do nothing.</p>
+<dt class="sig sig-object py" id="molecular_simulation_tools.cli.main">
+<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.cli.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/cli.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.cli.main" title="Link to this definition"></a></dt>
+<dd><p>Run the CLI.</p>
 </dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="molecular_simulation_tools.cli.app">
-<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.cli.</span></span><span class="sig-name descname"><span class="pre">app</span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/cli.html#app"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.cli.app" title="Link to this definition"></a></dt>
-<dd></dd></dl>
 
 </section>
 </section>
@@ -147,7 +141,7 @@
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="../index.html" class="btn btn-neutral float-left" title="molecular_simulation_tools" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../benchmark/index.html" class="btn btn-neutral float-left" title="molecular_simulation_tools.benchmark" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="../connectivity/index.html" class="btn btn-neutral float-right" title="molecular_simulation_tools.connectivity" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

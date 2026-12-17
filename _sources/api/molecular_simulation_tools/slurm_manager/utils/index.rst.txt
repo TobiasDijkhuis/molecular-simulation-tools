@@ -42,10 +42,8 @@ Module Contents
 
    Whether the same submission script has already been submitted to Slurm.
 
-   Inputs
-   ------
-   submission_script_path : str | Path
-       path to job submission script. Absolute path.
+   :param submission_script_path: path to job submission script. Absolute path.
+   :type submission_script_path: str | Path
 
    :returns: Whether the job has already been submitted, and if so its job ID.
    :rtype: tuple[bool, int | None]

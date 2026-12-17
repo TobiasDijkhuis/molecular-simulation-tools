@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>molecular_simulation_tools.slurm_manager &mdash; molecular-simulation-tools  documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
@@ -73,12 +73,14 @@
            <div itemprop="articleBody">
              
   <h1>Source code for molecular_simulation_tools.slurm_manager</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span> <span class="nn">.</span> <span class="kn">import</span> <span class="n">job</span><span class="p">,</span> <span class="n">manager</span><span class="p">,</span> <span class="n">utils</span>
+<span></span><span class="sd">"""Tools to manage slurm jobs."""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">job</span><span class="p">,</span> <span class="n">manager</span><span class="p">,</span> <span class="n">options</span><span class="p">,</span> <span class="n">utils</span>
 
 <span class="k">if</span> <span class="ow">not</span> <span class="n">utils</span><span class="o">.</span><span class="n">is_slurm_active</span><span class="p">():</span>
 <div class="viewcode-block" id="msg">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/slurm_manager/index.html#molecular_simulation_tools.slurm_manager.msg">[docs]</a>
-    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Tried to import </span><span class="si">{</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">, but slurm is not installed or not active&quot;</span></div>
+    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Tried to import </span><span class="si">{</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">, but slurm is not installed or not active"</span></div>
 
     <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 </pre></div>

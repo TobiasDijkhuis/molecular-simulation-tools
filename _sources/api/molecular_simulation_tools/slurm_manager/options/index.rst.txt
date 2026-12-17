@@ -1,0 +1,50 @@
+molecular_simulation_tools.slurm_manager.options
+================================================
+
+.. py:module:: molecular_simulation_tools.slurm_manager.options
+
+.. autoapi-nested-parse::
+
+   Managing options for Slurm jobs.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   molecular_simulation_tools.slurm_manager.options.SlurmOptions
+
+
+Module Contents
+---------------
+
+.. py:class:: SlurmOptions(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Options for a job to be submitted by Slurm.
+
+   Create a new model by parsing and validating input data from keyword arguments.
+
+   Raises [`ValidationError`][pydantic_core.ValidationError] if the input data cannot be
+   validated to form a valid model.
+
+   `self` is explicitly positional-only to allow `self` as a field name.
+
+
+   .. py:attribute:: model_config
+
+      Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+
+   .. py:attribute:: partition
+      :type:  str
+
+
+   .. py:attribute:: time
+      :type:  str
+
+

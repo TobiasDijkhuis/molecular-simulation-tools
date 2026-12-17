@@ -9,21 +9,12 @@ molecular_simulation_tools.orca
 
 
 
-Attributes
-----------
-
-.. autoapisummary::
-
-   molecular_simulation_tools.orca.XYZ_END_RE
-   molecular_simulation_tools.orca.XYZ_START_RE
-
-
 Classes
 -------
 
 .. autoapisummary::
 
-   molecular_simulation_tools.orca.MDrestart
+   molecular_simulation_tools.orca.MDRestart
 
 
 Functions
@@ -39,16 +30,40 @@ Functions
 Module Contents
 ---------------
 
-.. py:class:: MDrestart(dct: dict, comment: str | None = None)
+.. py:class:: MDRestart(dct: dict, comment: str | None = None)
+
+   Class to start and restart ORCA MD.
+
+   Initialize the class.
+
+   It is probably easier to use :meth:`MDRestart.from_mdrestart` or
+   :meth:`MDRestart.from_atoms`.
+
+   :param dct: Dictionary that contains information about the geometry and
+               current state.
+   :type dct: dict
+   :param comment: Comment to put in the MDRestart file. Default = None.
+   :type comment: str | None
+
 
    .. py:method:: add_atoms(atoms: ase.Atoms) -> None
 
+      Add more atoms to the end of the structure.
 
-   .. py:method:: from_atoms(atoms: ase.Atoms, current_step: int = 0, current_time: float = 0.0) -> MDrestart
+      :param atoms: Atoms to add.
+      :type atoms: Atoms
+
+      .. rubric:: Notes
+
+      Positions, velocities and forces are also added if present in ``self.dict``.
+
+
+
+   .. py:method:: from_atoms(atoms: ase.Atoms, current_step: int = 0, current_time: float = 0.0) -> MDRestart
       :classmethod:
 
 
-      Create the MDrestart object from an Atoms instance.
+      Create the MDRestart object from an Atoms instance.
 
       :param atoms: Atoms instance
       :type atoms: Atoms
@@ -57,19 +72,28 @@ Module Contents
       :param current_time: Current time. Default = 0.0
       :type current_time: float
 
-      :returns: **mdrestart** -- Initialized MDrestart object.
-      :rtype: MDrestart
+      :returns: **mdrestart** -- Initialized MDRestart object.
+      :rtype: MDRestart
 
 
 
-   .. py:method:: from_mdrestart(filepath: str | pathlib.Path) -> MDrestart
+   .. py:method:: from_mdrestart(filepath: str | pathlib.Path) -> MDRestart
       :classmethod:
+
+
+      Get the object from an mdrestart file.
+
+      :param filepath: Path to the mdrestart file.
+      :type filepath: str | Path
+
+      :returns: Instantiated `MDRestart`.
+      :rtype: MDRestart
 
 
 
    .. py:method:: get_atoms() -> ase.Atoms
 
-      Get the Atoms object corresponding to the MDrestart.
+      Get the Atoms object corresponding to the MDRestart.
 
       :returns: Atoms with the correct symbols, positions, and velocities.
       :rtype: Atoms
@@ -77,6 +101,12 @@ Module Contents
 
 
    .. py:method:: write(filepath: str | pathlib.Path) -> None
+
+      Write the MDRestart to a file.
+
+      :param filepath: Path to write to.
+      :type filepath: str | Path
+
 
 
    .. py:attribute:: comment
@@ -89,7 +119,7 @@ Module Contents
 
 .. py:function:: get_calculator_from_orca_inp(path: str | pathlib.Path, profile: ase.calculators.orca.OrcaProfile | None = None) -> ase.calculators.orca.ORCA
 
-   Create an ORCA instance from an ``orca.inp`` file.
+   Create an :calc:`ase.calculators.orca.ORCA` instance from an ORCA input file.
 
    :param path: Path to ``orca.inp`` file.
    :type path: str | Path
@@ -119,7 +149,12 @@ Module Contents
 
 .. py:function:: read_orca_inp(path: str | pathlib.Path) -> ase.Atoms
 
-.. py:data:: XYZ_END_RE
+   Get the geometry from an ORCA input file.
 
-.. py:data:: XYZ_START_RE
+   :param path: Path to the ORCA input
+   :type path: str | Path
+
+   :returns: **frame** -- Atoms instance.
+   :rtype: Atoms
+
 

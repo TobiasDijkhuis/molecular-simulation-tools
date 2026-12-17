@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>molecular_simulation_tools.slurm_manager.utils &mdash; molecular-simulation-tools  documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -74,30 +74,30 @@
            <div itemprop="articleBody">
              
   <h1>Source code for molecular_simulation_tools.slurm_manager.utils</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;Some utilities for managing slurm jobs.&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""Some utilities for managing slurm jobs."""</span>
 
-<span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-    <span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>
-<span class="kn">from</span> <span class="nn">subprocess</span> <span class="kn">import</span> <span class="n">run</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">subprocess</span><span class="w"> </span><span class="kn">import</span> <span class="n">run</span>
 
 
 <div class="viewcode-block" id="is_slurm_active">
 <a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/utils/index.html#molecular_simulation_tools.slurm_manager.utils.is_slurm_active">[docs]</a>
-<span class="k">def</span> <span class="nf">is_slurm_active</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Run a command to find out if slurm is installed and active.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_slurm_active</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run a command to find out if slurm is installed and active.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    bool</span>
 <span class="sd">        whether slurm is installed and active.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">command</span> <span class="o">=</span> <span class="n">run</span><span class="p">([</span><span class="s2">&quot;sacct&quot;</span><span class="p">,</span> <span class="s2">&quot;--version&quot;</span><span class="p">],</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">command</span> <span class="o">=</span> <span class="n">run</span><span class="p">([</span><span class="s2">"sacct"</span><span class="p">,</span> <span class="s2">"--version"</span><span class="p">],</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">False</span>
     <span class="k">return</span> <span class="ow">not</span> <span class="n">command</span><span class="o">.</span><span class="n">stderr</span></div>
@@ -106,28 +106,28 @@
 
 <div class="viewcode-block" id="get_user">
 <a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/utils/index.html#molecular_simulation_tools.slurm_manager.utils.get_user">[docs]</a>
-<span class="k">def</span> <span class="nf">get_user</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the username of the user by running &quot;$whoami&quot;.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_user</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get the username of the user by running "$whoami".</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    str</span>
 <span class="sd">        user</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">return</span> <span class="n">run</span><span class="p">([</span><span class="s2">&quot;whoami&quot;</span><span class="p">],</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">stdout</span></div>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">run</span><span class="p">([</span><span class="s2">"whoami"</span><span class="p">],</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">stdout</span></div>
 
 
 
 <div class="viewcode-block" id="same_submission_script_already_submitted">
 <a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/utils/index.html#molecular_simulation_tools.slurm_manager.utils.same_submission_script_already_submitted">[docs]</a>
-<span class="k">def</span> <span class="nf">same_submission_script_already_submitted</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">same_submission_script_already_submitted</span><span class="p">(</span>
     <span class="n">submission_script_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Whether the same submission script has already been submitted to Slurm.</span>
+<span class="w">    </span><span class="sd">"""Whether the same submission script has already been submitted to Slurm.</span>
 
-<span class="sd">    Inputs</span>
-<span class="sd">    ------</span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
 <span class="sd">    submission_script_path : str | Path</span>
 <span class="sd">        path to job submission script. Absolute path.</span>
 
@@ -141,15 +141,15 @@
 <span class="sd">    RuntimeError</span>
 <span class="sd">        If ...</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">command</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;squeue -u </span><span class="si">{</span><span class="n">get_user</span><span class="p">()</span><span class="si">}</span><span class="s2"> --format=%A,%o,%T,%Z&quot;</span>
+<span class="sd">    """</span>
+    <span class="n">command</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"squeue -u </span><span class="si">{</span><span class="n">get_user</span><span class="p">()</span><span class="si">}</span><span class="s2"> --format=%A,%o,%T,%Z"</span>
     <span class="n">output</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="n">command</span><span class="o">.</span><span class="n">split</span><span class="p">(),</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">stdout</span>
     <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">submission_script_path</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">output</span><span class="p">:</span>
         <span class="k">return</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-    <span class="n">jobs_info</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">jobs_info</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">job_info</span> <span class="ow">in</span> <span class="n">jobs_info</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">submission_script_path</span><span class="p">)</span> <span class="ow">in</span> <span class="n">job_info</span><span class="p">:</span>
-            <span class="n">job_id</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">job_info</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;,&quot;</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+            <span class="n">job_id</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">job_info</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
             <span class="k">return</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="n">job_id</span><span class="p">)</span>
     <span class="k">raise</span> <span class="ne">RuntimeError</span></div>
 

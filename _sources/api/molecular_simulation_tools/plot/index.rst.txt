@@ -39,40 +39,64 @@ Module Contents
    :raises ValueError: If `axis` is not ``"x"`` or ``"y"``.
 
 
-.. py:function:: plot_neb(path: numpy.ndarray, energies: numpy.ndarray, ax: matplotlib.pyplot.Axes | None = None, plot_kwargs: dict[str, Any] | None = None, *, mark_transition: bool = False, include_secondary_axis: bool = True) -> matplotlib.pyplot.Axes
+.. py:function:: plot_neb(path: numpy.ndarray, energies: numpy.ndarray, ax: matplotlib.pyplot.Axes | None = None, *, mark_transition: bool = False, include_secondary_axis: bool = True, **kwargs) -> matplotlib.pyplot.Axes
 
-.. py:function:: plot_neb_from_images(images: list[ase.Atoms] | ase.mep.neb.BaseNEB, ax: matplotlib.pyplot.Axes | None = None, plot_kwargs: dict[str, Any] | None = None, *, mark_transition: bool = True) -> matplotlib.pyplot.Axes
+   Plot the images of the NEB, from the path lengths and energies.
 
-   Plot a NEB calculation.
-
-   :param images: Images to plot, or NEB instance to get images from
-   :type images: list[Atoms] | BaseNEB
+   :param path: Path lengths along the NEB
+   :type path: numpy.ndarray
+   :param energies: Relative or absolute energies along the NEB
+   :type energies: numpy.ndarray
    :param ax: Axes to plot on, or None to create a new one. Default = None.
    :type ax: matplotlib.pyplot.Axes | None
-   :param plot_kwargs: Keyword arguments passed to :meth:`matplotlib.pyplot.Axes.plot`.
-                       Default = None.
-   :type plot_kwargs: dict[str, Any] | None
+   :param mark_transition: Whether to mark the maximum along the path with a star. See :func:`plot_neb`.
+                           Default = False.
+   :type mark_transition: bool
+   :param include_secondary_axis: Whether to create a secondary y-axis in units of kcal/mol. Default = True.
+   :type include_secondary_axis: bool
+   :param \*\*kwargs: Keyword arguments passed to :meth:`matplotlib.pyplot.Axes.plot`.
+   :type \*\*kwargs: dict
 
    :returns: **ax** -- Axes that was plotted on.
    :rtype: matplotlib.pyplot.Axes
 
 
-.. py:function:: plot_periodic_images(x: numpy.ndarray | list, y: numpy.ndarray | list, box_size: numpy.ndarray, ax: matplotlib.pyplot.Axes | None = None, plot_kwargs: dict[str, Any] | None = None) -> matplotlib.pyplot.Axes
+.. py:function:: plot_neb_from_images(images: list[ase.Atoms] | ase.mep.neb.NEB, ax: matplotlib.pyplot.Axes | None = None, *, mark_transition: bool = True, **kwargs) -> matplotlib.pyplot.Axes
+
+   Plot a NEB calculation.
+
+   :param images: Images to plot, or NEB instance to get images from
+   :type images: list[Atoms] | NEB
+   :param ax: Axes to plot on, or None to create a new one. Default = None.
+   :type ax: matplotlib.pyplot.Axes | None
+   :param mark_transition: Whether to mark the maximum along the path with a star. See :func:`plot_neb`.
+                           Default = False.
+   :type mark_transition: bool
+   :param \*\*kwargs: Keyword arguments passed to :meth:`matplotlib.pyplot.Axes.plot`.
+   :type \*\*kwargs: dict
+
+   :returns: **ax** -- Axes that was plotted on.
+   :rtype: matplotlib.pyplot.Axes
+
+
+.. py:function:: plot_periodic_images(x: numpy.ndarray | list | float, y: numpy.ndarray | list | float, box_size: numpy.ndarray, ax: matplotlib.pyplot.Axes | None = None, periodic_alpha: float = 1.0, **kwargs) -> matplotlib.pyplot.Axes
 
    Plot periodic images of the data as well.
 
    :param x: X-data
-   :type x: numpy.ndarray | list
+   :type x: numpy.ndarray | list | float
    :param y: Y-data
-   :type y: numpy.ndarray | list
+   :type y: numpy.ndarray | list | float
    :param box_size: Size of the box. 3x3 array or 1d array of the diagonal.
    :type box_size: numpy.ndarray
    :param ax: Axes to plot on. If None, uses :func:`matplotlib.pyplot.gca()`.
               Default = None.
    :type ax: matplotlib.pyplot.Axes | None
-   :param plot_kwargs: Keyword arguments passed to :meth:`matplotlib.pyplot.axes.Axes.plot`.
-                       Default = None.
-   :type plot_kwargs: dict[str, Any] | None
+   :param periodic_alpha: Transparency of points coming from outside central image.
+                          Default = 1.0, same transparency as central image.
+   :type periodic_alpha: float
+   :param \*\*kwargs: Keyword arguments passed to :meth:`matplotlib.pyplot.axes.Axes.plot`.
+   :type \*\*kwargs: dict
 
    :returns: **ax** -- Axes that was plotted on.
    :rtype: matplotlib.pyplot.Axes

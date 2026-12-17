@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>molecular_simulation_tools.neb &mdash; molecular-simulation-tools  documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
@@ -73,34 +73,34 @@
            <div itemprop="articleBody">
              
   <h1>Source code for molecular_simulation_tools.neb</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;Collection of tools to run NEB calculations.&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""Collection of tools to run NEB calculations."""</span>
 
-<span class="kn">from</span> <span class="nn">collections.abc</span> <span class="kn">import</span> <span class="n">Callable</span>
-<span class="kn">from</span> <span class="nn">copy</span> <span class="kn">import</span> <span class="n">deepcopy</span>
-<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Literal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Literal</span>
 
-<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
-<span class="kn">from</span> <span class="nn">ase</span> <span class="kn">import</span> <span class="n">Atoms</span>
-<span class="kn">from</span> <span class="nn">ase.calculators.calculator</span> <span class="kn">import</span> <span class="n">Calculator</span>
-<span class="kn">from</span> <span class="nn">ase.constraints.fix_atoms</span> <span class="kn">import</span> <span class="n">FixAtoms</span>
-<span class="kn">from</span> <span class="nn">ase.geometry</span> <span class="kn">import</span> <span class="n">conditional_find_mic</span>
-<span class="kn">from</span> <span class="nn">ase.mep.dimer</span> <span class="kn">import</span> <span class="n">DimerControl</span><span class="p">,</span> <span class="n">MinModeAtoms</span><span class="p">,</span> <span class="n">MinModeTranslate</span>
-<span class="kn">from</span> <span class="nn">ase.mep.neb</span> <span class="kn">import</span> <span class="n">NEB</span><span class="p">,</span> <span class="n">idpp_interpolate</span><span class="p">,</span> <span class="n">interpolate</span>
-<span class="kn">from</span> <span class="nn">ase.optimize.lbfgs</span> <span class="kn">import</span> <span class="n">LBFGS</span>
-<span class="kn">from</span> <span class="nn">ase.optimize.optimize</span> <span class="kn">import</span> <span class="n">DEFAULT_MAX_STEPS</span><span class="p">,</span> <span class="n">Optimizer</span>
-<span class="kn">from</span> <span class="nn">ase.visualize</span> <span class="kn">import</span> <span class="n">view</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.calculators.calculator</span><span class="w"> </span><span class="kn">import</span> <span class="n">Calculator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.constraints.fix_atoms</span><span class="w"> </span><span class="kn">import</span> <span class="n">FixAtoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">conditional_find_mic</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.mep.dimer</span><span class="w"> </span><span class="kn">import</span> <span class="n">DimerControl</span><span class="p">,</span> <span class="n">MinModeAtoms</span><span class="p">,</span> <span class="n">MinModeTranslate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.mep.neb</span><span class="w"> </span><span class="kn">import</span> <span class="n">NEB</span><span class="p">,</span> <span class="n">idpp_interpolate</span><span class="p">,</span> <span class="n">interpolate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.optimize.lbfgs</span><span class="w"> </span><span class="kn">import</span> <span class="n">LBFGS</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.optimize.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_MAX_STEPS</span><span class="p">,</span> <span class="n">Optimizer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.visualize</span><span class="w"> </span><span class="kn">import</span> <span class="n">view</span>
 
-<span class="kn">from</span> <span class="nn">molecular_simulation_tools.utils</span> <span class="kn">import</span> <span class="n">check_same_number_of_atoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">molecular_simulation_tools.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_same_number_of_atoms</span>
 
 
 <div class="viewcode-block" id="get_images_for_neb">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/neb/index.html#molecular_simulation_tools.neb.get_images_for_neb">[docs]</a>
-<span class="k">def</span> <span class="nf">get_images_for_neb</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_images_for_neb</span><span class="p">(</span>
     <span class="n">initial</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
     <span class="n">final</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
     <span class="n">n_images</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get images to use for NEB calculations using :class:`ase.mep.neb.NEB`.</span>
+<span class="w">    </span><span class="sd">"""Get images to use for NEB calculations using :class:`ase.mep.neb.NEB`.</span>
 
 <span class="sd">    Creates ``n_images-1`` copies of `initial`, and one copy of `final`.</span>
 
@@ -123,7 +123,7 @@
 <span class="sd">    ValueError</span>
 <span class="sd">        If `n_images` is less than 3, because that would result in no intermediate images.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">check_same_number_of_atoms</span><span class="p">([</span><span class="n">initial</span><span class="p">,</span> <span class="n">final</span><span class="p">])</span>
     <span class="k">if</span> <span class="n">n_images</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span>
@@ -134,12 +134,12 @@
 
 <div class="viewcode-block" id="idpp_interpolate_subset">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/neb/index.html#molecular_simulation_tools.neb.idpp_interpolate_subset">[docs]</a>
-<span class="k">def</span> <span class="nf">idpp_interpolate_subset</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">idpp_interpolate_subset</span><span class="p">(</span>
     <span class="n">images</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
     <span class="n">indices_to_idpp_interp</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Perform IDPP interpolation for a subset of atoms in the system.</span>
+<span class="w">    </span><span class="sd">"""Perform IDPP interpolation for a subset of atoms in the system.</span>
 
 <span class="sd">    Image dependent pair potential (IDPP, see https://pubs.aip.org/aip/jcp/article/140/21/214106/566679/Improved-initial-guess-for-minimum-energy-path)</span>
 <span class="sd">    can generate a better initial guess for NEBs than just linear interpolation of</span>
@@ -169,13 +169,13 @@
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a key ``&quot;mic&quot;`` is present in `kwargs`. This is inferred from the ``pbc``</span>
+<span class="sd">        If a key ``"mic"`` is present in `kwargs`. This is inferred from the ``pbc``</span>
 <span class="sd">        attribute of the images.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">kwargs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">if</span> <span class="s2">&quot;mic&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"mic"</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span>
 
     <span class="n">n_atoms</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">images</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
@@ -209,20 +209,20 @@
 
 <div class="viewcode-block" id="run_energy_weighted_neb">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/neb/index.html#molecular_simulation_tools.neb.run_energy_weighted_neb">[docs]</a>
-<span class="k">def</span> <span class="nf">run_energy_weighted_neb</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_energy_weighted_neb</span><span class="p">(</span>
     <span class="n">images</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
     <span class="n">calc</span><span class="p">:</span> <span class="n">Calculator</span><span class="p">,</span>
     <span class="n">fmax</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
     <span class="n">optimizer</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">Optimizer</span><span class="p">]</span> <span class="o">=</span> <span class="n">LBFGS</span><span class="p">,</span>
     <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_MAX_STEPS</span><span class="p">,</span>
-    <span class="n">interpolate</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;linear&quot;</span><span class="p">,</span> <span class="s2">&quot;idpp&quot;</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">interpolate</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"linear"</span><span class="p">,</span> <span class="s2">"idpp"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">neb_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">optimizer_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">climb</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">idpp_subset_indices</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">initial_path_verifier</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NEB</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Do an energy-weighted climbing image nudged elastic band (EW-CI-NEB) calculation.</span>
+<span class="w">    </span><span class="sd">"""Do an energy-weighted climbing image nudged elastic band (EW-CI-NEB) calculation.</span>
 
 <span class="sd">    See https://pubs.acs.org/doi/full/10.1021/acs.jctc.1c00462.</span>
 
@@ -238,7 +238,7 @@
 <span class="sd">        Optimizer to use for the NEB. Default = LBFGS.</span>
 <span class="sd">    steps : int</span>
 <span class="sd">        Maximum number of steps. Default = :data:`ase.optimize.optimize.DEFAULT_MAX_STEPS`.</span>
-<span class="sd">    interpolate : Literal[&#39;linear&#39;, &#39;idpp&#39;] | None</span>
+<span class="sd">    interpolate : Literal['linear', 'idpp'] | None</span>
 <span class="sd">        Method to interpolate see :meth:`ase.mep.neb.NEB.interpolate`.</span>
 <span class="sd">        If None, do not interpolate images. Default = None.</span>
 <span class="sd">    neb_kwargs : dict[str, Any] | None</span>
@@ -252,7 +252,7 @@
 <span class="sd">        Default = False.</span>
 <span class="sd">    idpp_subset_indices : list[int] | np.ndarray | None</span>
 <span class="sd">        List of indices to do idpp interpolation for with :func:`idpp_interpolate_subset`.</span>
-<span class="sd">        If None, and `interpolate` is ``&quot;idpp&quot;``, do interpolation on all atoms in the system.</span>
+<span class="sd">        If None, and `interpolate` is ``"idpp"``, do interpolation on all atoms in the system.</span>
 <span class="sd">        Default = None.</span>
 
 <span class="sd">    Returns</span>
@@ -263,32 +263,32 @@
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a key ``&quot;climb&quot;`` is found in `neb_kwargs`. This should be specified directly</span>
+<span class="sd">        If a key ``"climb"`` is found in `neb_kwargs`. This should be specified directly</span>
 <span class="sd">        as a keyword argument to this function.</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If `interpolate` is not ``&quot;idpp&quot;``, but `idpp_subset_indices` is passed.</span>
+<span class="sd">        If `interpolate` is not ``"idpp"``, but `idpp_subset_indices` is passed.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">neb_kwargs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">neb_kwargs</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">if</span> <span class="n">optimizer_kwargs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">optimizer_kwargs</span> <span class="o">=</span> <span class="p">{}</span>
 
-    <span class="k">if</span> <span class="s2">&quot;climb&quot;</span> <span class="ow">in</span> <span class="n">neb_kwargs</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">&quot;climb should be specified directly to &#39;run_energy_weighted_neb&#39;, not in &#39;neb_kwargs&#39;.&quot;</span>
+    <span class="k">if</span> <span class="s2">"climb"</span> <span class="ow">in</span> <span class="n">neb_kwargs</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"climb should be specified directly to 'run_energy_weighted_neb', not in 'neb_kwargs'."</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;First NEB, </span><span class="si">{</span><span class="n">neb_kwargs</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"First NEB, </span><span class="si">{</span><span class="n">neb_kwargs</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">neb</span> <span class="o">=</span> <span class="n">NEB</span><span class="p">(</span>
         <span class="n">images</span><span class="p">,</span>
         <span class="o">**</span><span class="n">neb_kwargs</span><span class="p">,</span>
     <span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">interpolate</span> <span class="o">!=</span> <span class="s2">&quot;idpp&quot;</span> <span class="ow">and</span> <span class="n">idpp_subset_indices</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">interpolate</span> <span class="o">!=</span> <span class="s2">"idpp"</span> <span class="ow">and</span> <span class="n">idpp_subset_indices</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span>
 
     <span class="k">if</span> <span class="n">interpolate</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">interpolate</span> <span class="o">!=</span> <span class="s2">&quot;idpp&quot;</span> <span class="ow">or</span> <span class="n">idpp_subset_indices</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">interpolate</span> <span class="o">!=</span> <span class="s2">"idpp"</span> <span class="ow">or</span> <span class="n">idpp_subset_indices</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">neb</span><span class="o">.</span><span class="n">interpolate</span><span class="p">(</span>
                 <span class="n">method</span><span class="o">=</span><span class="n">interpolate</span><span class="p">,</span> <span class="n">mic</span><span class="o">=</span><span class="nb">all</span><span class="p">(</span><span class="n">images</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">pbc</span><span class="p">),</span> <span class="n">apply_constraint</span><span class="o">=</span><span class="kc">True</span>
             <span class="p">)</span>
@@ -298,8 +298,8 @@
     <span class="n">view</span><span class="p">(</span><span class="n">neb</span><span class="o">.</span><span class="n">images</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">initial_path_verifier</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">initial_path_verifier</span><span class="p">(</span><span class="n">neb</span><span class="o">.</span><span class="n">images</span><span class="p">):</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;INITIAL PATH NOT VALID ACCORDING TO INITIAL PATH VERIFIER&quot;</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;RETURNING NEB WITH INITIAL PATH&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"INITIAL PATH NOT VALID ACCORDING TO INITIAL PATH VERIFIER"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"RETURNING NEB WITH INITIAL PATH"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">neb</span>
 
     <span class="k">for</span> <span class="n">image</span> <span class="ow">in</span> <span class="n">neb</span><span class="o">.</span><span class="n">images</span><span class="p">:</span>
@@ -310,7 +310,7 @@
         <span class="n">converged</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">fmax</span><span class="o">=</span><span class="n">first_neb_fmax</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="n">steps</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">converged</span><span class="p">:</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;NEB DID NOT CONVERGE&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"NEB DID NOT CONVERGE"</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">climb</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">neb</span>
@@ -319,14 +319,14 @@
     <span class="k">for</span> <span class="n">image</span> <span class="ow">in</span> <span class="n">images</span><span class="p">:</span>
         <span class="n">image</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">calc</span>
 
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;CI NEB, </span><span class="si">{</span><span class="n">neb_kwargs</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"CI NEB, </span><span class="si">{</span><span class="n">neb_kwargs</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">neb</span> <span class="o">=</span> <span class="n">NEB</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">climb</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="o">**</span><span class="n">neb_kwargs</span><span class="p">)</span>
 
     <span class="k">with</span> <span class="n">optimizer</span><span class="p">(</span><span class="n">neb</span><span class="p">,</span> <span class="o">**</span><span class="n">optimizer_kwargs</span><span class="p">)</span> <span class="k">as</span> <span class="n">opt</span><span class="p">:</span>  <span class="c1"># ty: ignore[invalid-argument-type]</span>
         <span class="n">converged</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">fmax</span><span class="o">=</span><span class="n">fmax</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="n">steps</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">converged</span><span class="p">:</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;CI-NEB DID NOT CONVERGE&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"CI-NEB DID NOT CONVERGE"</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">neb</span></div>
 
@@ -334,14 +334,14 @@
 
 <div class="viewcode-block" id="run_zoom_neb">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/neb/index.html#molecular_simulation_tools.neb.run_zoom_neb">[docs]</a>
-<span class="k">def</span> <span class="nf">run_zoom_neb</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_zoom_neb</span><span class="p">(</span>
     <span class="n">images</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
     <span class="n">calc</span><span class="p">:</span> <span class="n">Calculator</span><span class="p">,</span>
     <span class="n">fmax</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">,</span>
     <span class="n">fmax_zoom</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
     <span class="n">energy_weighted_neb_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">NEB</span><span class="p">,</span> <span class="n">NEB</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Run a ZOOM-NEB calculation.</span>
+<span class="w">    </span><span class="sd">"""Run a ZOOM-NEB calculation.</span>
 
 <span class="sd">    A ZOOM-NEB calculation consists of first doing a regular NEB calculation,</span>
 <span class="sd">    and then a NEB calculation taking the images (in this case) one before and one</span>
@@ -370,7 +370,7 @@
 <span class="sd">    zoom_neb : NEB</span>
 <span class="sd">        Calculated zoomed in minimum energy path</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">energy_weighted_neb_kwargs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">energy_weighted_neb_kwargs</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">first_neb</span> <span class="o">=</span> <span class="n">run_energy_weighted_neb</span><span class="p">(</span>
@@ -400,7 +400,7 @@
 
 <div class="viewcode-block" id="run_neb_ts">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/neb/index.html#molecular_simulation_tools.neb.run_neb_ts">[docs]</a>
-<span class="k">def</span> <span class="nf">run_neb_ts</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_neb_ts</span><span class="p">(</span>
     <span class="n">images</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
     <span class="n">calc</span><span class="p">:</span> <span class="n">Calculator</span><span class="p">,</span>
     <span class="n">max_displacement</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-2</span><span class="p">,</span>
@@ -408,7 +408,7 @@
     <span class="n">replace_ts_guess</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">energy_weighted_neb_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="n">Atoms</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Do a NEB-TS calculation.</span>
+<span class="w">    </span><span class="sd">"""Do a NEB-TS calculation.</span>
 
 <span class="sd">    NEB-TS calculations consist of first doing an EW-CI-NEB calculation,</span>
 <span class="sd">    and then a TS optimization on the climbing image.</span>
@@ -447,13 +447,13 @@
 <span class="sd">        If the neb returned by :func:`run_energy_weighted_neb` does not</span>
 <span class="sd">        contain energies.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">energy_weighted_neb_kwargs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">energy_weighted_neb_kwargs</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">neb</span> <span class="o">=</span> <span class="n">run_energy_weighted_neb</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">calc</span><span class="p">,</span> <span class="o">**</span><span class="n">energy_weighted_neb_kwargs</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">neb</span><span class="o">.</span><span class="n">energies</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="s2">&quot;NEB instance returned by &#39;run_energy_weighted_neb&#39; does not have energies&quot;</span>
+            <span class="s2">"NEB instance returned by 'run_energy_weighted_neb' does not have energies"</span>
         <span class="p">)</span>
         <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
@@ -494,8 +494,8 @@
         <span class="n">mask</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="c1"># Set up the dimer</span>
     <span class="k">with</span> <span class="n">DimerControl</span><span class="p">(</span>
-        <span class="n">initial_eigenmode_method</span><span class="o">=</span><span class="s2">&quot;gauss&quot;</span><span class="p">,</span>
-        <span class="n">displacement_method</span><span class="o">=</span><span class="s2">&quot;gauss&quot;</span><span class="p">,</span>
+        <span class="n">initial_eigenmode_method</span><span class="o">=</span><span class="s2">"gauss"</span><span class="p">,</span>
+        <span class="n">displacement_method</span><span class="o">=</span><span class="s2">"gauss"</span><span class="p">,</span>
         <span class="n">logfile</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">,</span>
         <span class="n">gauss_std</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>
@@ -508,7 +508,7 @@
         <span class="c1"># d_atoms.displace(displacement_vector=displacement_vector)</span>
 
         <span class="c1"># Converge to a saddle point</span>
-        <span class="k">with</span> <span class="n">MinModeTranslate</span><span class="p">(</span><span class="n">d_atoms</span><span class="p">,</span> <span class="n">trajectory</span><span class="o">=</span><span class="s2">&quot;ts_opt.traj&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">dim_rlx</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">MinModeTranslate</span><span class="p">(</span><span class="n">d_atoms</span><span class="p">,</span> <span class="n">trajectory</span><span class="o">=</span><span class="s2">"ts_opt.traj"</span><span class="p">)</span> <span class="k">as</span> <span class="n">dim_rlx</span><span class="p">:</span>
             <span class="n">dim_rlx</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">fmax</span><span class="o">=</span><span class="n">fmax_ts</span><span class="p">)</span>
         <span class="n">transition_state</span> <span class="o">=</span> <span class="n">d_atoms</span><span class="o">.</span><span class="n">get_atoms</span><span class="p">()</span>
 

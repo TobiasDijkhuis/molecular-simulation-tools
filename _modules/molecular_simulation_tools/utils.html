@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>molecular_simulation_tools.utils &mdash; molecular-simulation-tools  documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
@@ -73,32 +73,59 @@
            <div itemprop="articleBody">
              
   <h1>Source code for molecular_simulation_tools.utils</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;Collection of utility functions.&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""Collection of utility functions."""</span>
 
-<span class="kn">import</span> <span class="nn">contextlib</span>
-<span class="kn">import</span> <span class="nn">itertools</span>
-<span class="kn">import</span> <span class="nn">os</span>
-<span class="kn">import</span> <span class="nn">re</span>
-<span class="kn">import</span> <span class="nn">sys</span>
-<span class="kn">from</span> <span class="nn">collections.abc</span> <span class="kn">import</span> <span class="n">Generator</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Sequence</span>
-<span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">islice</span>
-<span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>
-<span class="kn">from</span> <span class="nn">random</span> <span class="kn">import</span> <span class="n">random</span>
-<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">TypeVar</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">ast</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">itertools</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Sequence</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">islice</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">random</span><span class="w"> </span><span class="kn">import</span> <span class="n">random</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">overload</span>
 
-<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
-<span class="kn">from</span> <span class="nn">ase</span> <span class="kn">import</span> <span class="n">Atoms</span>
-<span class="kn">from</span> <span class="nn">ase.calculators.tip4p</span> <span class="kn">import</span> <span class="n">angleHOH</span><span class="p">,</span> <span class="n">rOH</span>
-<span class="kn">from</span> <span class="nn">ase.neighborlist</span> <span class="kn">import</span> <span class="n">build_neighbor_list</span>
-<span class="kn">from</span> <span class="nn">scipy.signal</span> <span class="kn">import</span> <span class="n">correlate</span>
-<span class="kn">from</span> <span class="nn">scipy.spatial</span> <span class="kn">import</span> <span class="n">ConvexHull</span>
-<span class="kn">from</span> <span class="nn">scipy.stats</span> <span class="kn">import</span> <span class="n">norm</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.build</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_vacuum</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.calculators.calculator</span><span class="w"> </span><span class="kn">import</span> <span class="n">Calculator</span><span class="p">,</span> <span class="n">all_changes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.calculators.tip4p</span><span class="w"> </span><span class="kn">import</span> <span class="n">angleHOH</span><span class="p">,</span> <span class="n">rOH</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.neighborlist</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_neighbor_list</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.signal</span><span class="w"> </span><span class="kn">import</span> <span class="n">correlate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.spatial</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConvexHull</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">norm</span>
+
+
+<div class="viewcode-block" id="is_valid_python_code">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.is_valid_python_code">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_valid_python_code</span><span class="p">(</span><span class="n">code</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Determine whether the string is valid python code.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    code : str</span>
+<span class="sd">        Python code</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    bool</span>
+<span class="sd">        Whether `code` does not contain any SyntaxError</span>
+
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">code</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">SyntaxError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="kc">True</span></div>
+
 
 
 <div class="viewcode-block" id="get_nyquist_frequency">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.get_nyquist_frequency">[docs]</a>
-<span class="k">def</span> <span class="nf">get_nyquist_frequency</span><span class="p">(</span><span class="n">dt</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the nyquist frequency.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_nyquist_frequency</span><span class="p">(</span><span class="n">dt</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get the nyquist frequency.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -110,15 +137,15 @@
 <span class="sd">    nyquist_frequency : float</span>
 <span class="sd">        Nyquist frequency in Hz</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">return</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">dt</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="get_autocorrelation_function">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.get_autocorrelation_function">[docs]</a>
-<span class="k">def</span> <span class="nf">get_autocorrelation_function</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the autocorrelation function of x.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_autocorrelation_function</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get the autocorrelation function of x.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -130,15 +157,15 @@
 <span class="sd">    np.ndarray</span>
 <span class="sd">        Array of length N</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">return</span> <span class="n">correlate</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">)[:</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span></div>
 
 
 
 <div class="viewcode-block" id="get_moving_average">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.get_moving_average">[docs]</a>
-<span class="k">def</span> <span class="nf">get_moving_average</span><span class="p">(</span><span class="n">array</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">window_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the moving average of an array with a certain window size.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_moving_average</span><span class="p">(</span><span class="n">array</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">window_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get the moving average of an array with a certain window size.</span>
 
 <span class="sd">    Taken from https://stackoverflow.com/a/14314054.</span>
 
@@ -154,7 +181,7 @@
 <span class="sd">    np.ndarray</span>
 <span class="sd">        Array of length ``N - window_size + 1``</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">array</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">array</span><span class="p">[</span><span class="n">window_size</span><span class="p">:]</span> <span class="o">=</span> <span class="n">array</span><span class="p">[</span><span class="n">window_size</span><span class="p">:]</span> <span class="o">-</span> <span class="n">array</span><span class="p">[:</span><span class="o">-</span><span class="n">window_size</span><span class="p">]</span>  <span class="c1"># noqa: PLR6104</span>
     <span class="k">return</span> <span class="n">array</span><span class="p">[</span><span class="n">window_size</span> <span class="o">-</span> <span class="mi">1</span> <span class="p">:]</span> <span class="o">/</span> <span class="n">window_size</span></div>
@@ -163,10 +190,10 @@
 
 <div class="viewcode-block" id="turn_grid_into_position_vectors">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.turn_grid_into_position_vectors">[docs]</a>
-<span class="k">def</span> <span class="nf">turn_grid_into_position_vectors</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">turn_grid_into_position_vectors</span><span class="p">(</span>
     <span class="n">grid_matrices</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Turn a grid created by :func:`numpy.meshgrid` into position vectors.</span>
+<span class="w">    </span><span class="sd">"""Turn a grid created by :func:`numpy.meshgrid` into position vectors.</span>
 
 <span class="sd">    Taken from https://stackoverflow.com/questions/12864445/how-to-convert-the-output-of-meshgrid-to-the-corresponding-array-of-points</span>
 
@@ -180,15 +207,15 @@
 <span class="sd">    np.ndarray</span>
 <span class="sd">        MxN numpy array of the grid positions in N dimensions.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">,</span> <span class="n">grid_matrices</span><span class="p">)))</span><span class="o">.</span><span class="n">T</span></div>
 
 
 
 <div class="viewcode-block" id="correct_distance_for_pbc">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.correct_distance_for_pbc">[docs]</a>
-<span class="k">def</span> <span class="nf">correct_distance_for_pbc</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">box_length</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Correct a distance for periodic boundary conditions.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">correct_distance_for_pbc</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">box_length</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Correct a distance for periodic boundary conditions.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -202,7 +229,7 @@
 <span class="sd">    distance : np.ndarray</span>
 <span class="sd">        Corrected distance</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">distance</span><span class="p">[</span><span class="n">distance</span> <span class="o">&gt;</span> <span class="n">box_length</span> <span class="o">*</span> <span class="mf">0.5</span><span class="p">]</span> <span class="o">-=</span> <span class="n">box_length</span>
     <span class="n">distance</span><span class="p">[</span><span class="n">distance</span> <span class="o">&lt;=</span> <span class="o">-</span><span class="n">box_length</span> <span class="o">*</span> <span class="mf">0.5</span><span class="p">]</span> <span class="o">+=</span> <span class="n">box_length</span>
     <span class="k">return</span> <span class="n">distance</span></div>
@@ -211,8 +238,8 @@
 
 <div class="viewcode-block" id="convert_spherical_to_cartesian">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.convert_spherical_to_cartesian">[docs]</a>
-<span class="k">def</span> <span class="nf">convert_spherical_to_cartesian</span><span class="p">(</span><span class="n">r</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">theta</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">phi</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Convert spherical coordinates to cartesian coordinates.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">convert_spherical_to_cartesian</span><span class="p">(</span><span class="n">r</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">theta</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">phi</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Convert spherical coordinates to cartesian coordinates.</span>
 
 <span class="sd">    See https://en.wikipedia.org/wiki/Spherical_coordinate_system#Cartesian_coordinates</span>
 
@@ -230,7 +257,7 @@
 <span class="sd">    np.ndarray</span>
 <span class="sd">        numpy array containing (x, y, z)</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
         <span class="p">[</span>
             <span class="n">r</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">phi</span><span class="p">),</span>
@@ -243,8 +270,8 @@
 
 <div class="viewcode-block" id="convert_cartesian_to_spherical">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.convert_cartesian_to_spherical">[docs]</a>
-<span class="k">def</span> <span class="nf">convert_cartesian_to_spherical</span><span class="p">(</span><span class="n">position</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Convert cartesian coordinates to spherical coordinates.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">convert_cartesian_to_spherical</span><span class="p">(</span><span class="n">position</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Convert cartesian coordinates to spherical coordinates.</span>
 
 <span class="sd">    See https://en.wikipedia.org/wiki/Spherical_coordinate_system#Cartesian_coordinates</span>
 
@@ -263,7 +290,7 @@
 <span class="sd">    ValueError</span>
 <span class="sd">        If `position` is not a 3D vector, i.e. does not have shape ``(3,)``.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">position</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="mi">3</span><span class="p">,):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">()</span>
     <span class="n">r</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">position</span><span class="p">)</span>  <span class="c1"># type: ignore[assignment]</span>
@@ -275,8 +302,8 @@
 
 <div class="viewcode-block" id="project_on_unit_sphere">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.project_on_unit_sphere">[docs]</a>
-<span class="k">def</span> <span class="nf">project_on_unit_sphere</span><span class="p">(</span><span class="n">vector</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Project a vector on the unit sphere, by dividing it by its length.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">project_on_unit_sphere</span><span class="p">(</span><span class="n">vector</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Project a vector on the unit sphere, by dividing it by its length.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -288,15 +315,15 @@
 <span class="sd">    np.ndarray</span>
 <span class="sd">        Vector projected on N-dimensional unit sphere</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">return</span> <span class="n">vector</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">vector</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="get_random_unit_vector">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.get_random_unit_vector">[docs]</a>
-<span class="k">def</span> <span class="nf">get_random_unit_vector</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get a random vector on the unit sphere.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_random_unit_vector</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get a random vector on the unit sphere.</span>
 
 <span class="sd">    Uses method described in https://mathworld.wolfram.com/SpherePointPicking.html</span>
 
@@ -311,7 +338,7 @@
 <span class="sd">        Numpy matrix of shape Nx3, or just vector of shape (3,) if</span>
 <span class="sd">        `n` is 1.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">vectors</span> <span class="o">=</span> <span class="n">norm</span><span class="o">.</span><span class="n">rvs</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
     <span class="n">vectors</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">vectors</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 
@@ -323,8 +350,8 @@
 
 <div class="viewcode-block" id="sample_random_rotation">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.sample_random_rotation">[docs]</a>
-<span class="k">def</span> <span class="nf">sample_random_rotation</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get a random rotation axis and rotation angle.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sample_random_rotation</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Get a random rotation axis and rotation angle.</span>
 
 <span class="sd">    Uses method described in https://math.stackexchange.com/questions/442418/random-generation-of-rotation-matrices</span>
 
@@ -335,7 +362,7 @@
 <span class="sd">    rotation_angle : float</span>
 <span class="sd">        Rotation angle in radians.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">rotation_axis</span> <span class="o">=</span> <span class="n">get_random_unit_vector</span><span class="p">()</span>
     <span class="n">rotation_angle</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">random</span><span class="p">()</span>
     <span class="k">return</span> <span class="n">rotation_axis</span><span class="p">,</span> <span class="n">rotation_angle</span></div>
@@ -344,8 +371,8 @@
 
 <div class="viewcode-block" id="check_same_number_of_atoms">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.check_same_number_of_atoms">[docs]</a>
-<span class="k">def</span> <span class="nf">check_same_number_of_atoms</span><span class="p">(</span><span class="n">frames</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Check that all frames have the same number of atoms.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_same_number_of_atoms</span><span class="p">(</span><span class="n">frames</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check that all frames have the same number of atoms.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -357,7 +384,7 @@
 <span class="sd">    ValueError</span>
 <span class="sd">        If not all frames have the same number of atoms as the first frame.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">n_atoms</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">frames</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span> <span class="o">==</span> <span class="n">n_atoms</span> <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span></div>
@@ -366,11 +393,11 @@
 
 <div class="viewcode-block" id="get_permutations_exchange_identical_atoms">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.get_permutations_exchange_identical_atoms">[docs]</a>
-<span class="k">def</span> <span class="nf">get_permutations_exchange_identical_atoms</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_permutations_exchange_identical_atoms</span><span class="p">(</span>
     <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
     <span class="n">indices</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get all possible permutations of `indices` that exchange identical atoms.</span>
+<span class="w">    </span><span class="sd">"""Get all possible permutations of `indices` that exchange identical atoms.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -385,7 +412,7 @@
 <span class="sd">    list[list[int]]</span>
 <span class="sd">        List of possible correct permutations that exchange identical atoms.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">indices</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">indices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">atoms</span><span class="p">)))</span>
     <span class="n">permutations</span> <span class="o">=</span> <span class="p">[</span>
@@ -399,10 +426,54 @@
 
 
 
+<div class="viewcode-block" id="apply_permutation">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.apply_permutation">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_permutation</span><span class="p">(</span>
+    <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
+    <span class="n">permuted_indices</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>
+    <span class="n">original_indices</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Apply a permutatation to the atoms.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    atoms : Atoms</span>
+<span class="sd">        Atoms to permute.</span>
+<span class="sd">    permuted_indices : Sequence[int]</span>
+<span class="sd">        Permuted indices.</span>
+<span class="sd">    original_indices : Sequence[int] | None</span>
+<span class="sd">        Original indices of the permuted indices.</span>
+<span class="sd">        If None, assume it is the sorted version of `permuted_indices`.</span>
+<span class="sd">        Default = None.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    new_atoms : Atoms</span>
+<span class="sd">        Atoms with the permutation applied (i.e. the positions and numbers changed).</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If `permuted_indices` and `original_indices` are not the same length.</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">original_indices</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">original_indices</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">permuted_indices</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">permuted_indices</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">original_indices</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span>
+
+    <span class="n">new_atoms</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">new_atoms</span><span class="o">.</span><span class="n">positions</span><span class="p">[</span><span class="n">permuted_indices</span><span class="p">]</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">positions</span><span class="p">[</span><span class="n">original_indices</span><span class="p">]</span>
+    <span class="n">new_atoms</span><span class="o">.</span><span class="n">numbers</span><span class="p">[</span><span class="n">permuted_indices</span><span class="p">]</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">numbers</span><span class="p">[</span><span class="n">original_indices</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">new_atoms</span></div>
+
+
+
 <div class="viewcode-block" id="combine_overlapping_sets">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.combine_overlapping_sets">[docs]</a>
-<span class="k">def</span> <span class="nf">combine_overlapping_sets</span><span class="p">(</span><span class="n">list_of_sets</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Combine sets that have overlapping elements.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">combine_overlapping_sets</span><span class="p">(</span><span class="n">list_of_sets</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Combine sets that have overlapping elements.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -421,7 +492,7 @@
 <span class="sd">    &gt;&gt;&gt; combine_overlapping_sets([{1,2},{3,4}])</span>
 <span class="sd">    [{1, 2}, {3, 4}]</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">remaining_sets</span> <span class="o">=</span> <span class="n">list_of_sets</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">non_overlapping_sets</span> <span class="o">=</span> <span class="p">[]</span>
 
@@ -450,7 +521,7 @@
 
 <div class="viewcode-block" id="sample_random_new_atom_location">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.sample_random_new_atom_location">[docs]</a>
-<span class="k">def</span> <span class="nf">sample_random_new_atom_location</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sample_random_new_atom_location</span><span class="p">(</span>
     <span class="n">atoms_to_place</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
     <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
     <span class="n">minimum_distance</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
@@ -460,7 +531,7 @@
     <span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
     <span class="n">max_tries</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Sample a random new location to place Atoms.</span>
+<span class="w">    </span><span class="sd">"""Sample a random new location to place Atoms.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -495,9 +566,9 @@
 <span class="sd">    RuntimeError</span>
 <span class="sd">        If the number of tries exceeds `max_tries`.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
-    <span class="k">def</span> <span class="nf">get_all_distances</span><span class="p">(</span><span class="n">matrix_1</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">matrix_2</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_all_distances</span><span class="p">(</span><span class="n">matrix_1</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">matrix_2</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
         <span class="n">n_points_1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">matrix_1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
         <span class="n">n_points_2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">matrix_2</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
 
@@ -551,7 +622,7 @@
 
 <div class="viewcode-block" id="sample_new_point">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.sample_new_point">[docs]</a>
-<span class="k">def</span> <span class="nf">sample_new_point</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sample_new_point</span><span class="p">(</span>
     <span class="n">points</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">minimum_distance</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">initial_spawn_distance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -559,7 +630,7 @@
     <span class="n">atol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-8</span><span class="p">,</span>
     <span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Generate a new point in a random direction that is a certain distance from other points.</span>
+<span class="w">    </span><span class="sd">"""Generate a new point in a random direction that is a certain distance from other points.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -590,7 +661,7 @@
 <span class="sd">    ValueError</span>
 <span class="sd">        If `minimum_distance` or `initial_spawn_distance` is less or equal to 0</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="c1"># If points is only a 1d array (when only one initial point is supplied)</span>
     <span class="c1"># make sure it is 2d so we index it correctly.</span>
     <span class="n">points</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">points</span><span class="p">)</span>
@@ -651,8 +722,8 @@
 
 <div class="viewcode-block" id="icosahedron_unit_sphere">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.icosahedron_unit_sphere">[docs]</a>
-<span class="k">def</span> <span class="nf">icosahedron_unit_sphere</span><span class="p">(</span><span class="n">level</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">subdivision</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get vertices of an icosahedron for even sampling of a unit sphere.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">icosahedron_unit_sphere</span><span class="p">(</span><span class="n">level</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">subdivision</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get vertices of an icosahedron for even sampling of a unit sphere.</span>
 
 <span class="sd">    Teanby et al, 2006. https://sci-hub.se/https://doi.org/10.1016/j.cageo.2006.01.007</span>
 <span class="sd">    Recursive. Might be</span>
@@ -676,14 +747,14 @@
 <span class="sd">    ValueError</span>
 <span class="sd">        If `level` is less than 0.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">subdivision</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Only subdivision == 2 (bisection) is implemented at the moment, but was </span><span class="si">{</span><span class="n">subdivision</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Only subdivision == 2 (bisection) is implemented at the moment, but was </span><span class="si">{</span><span class="n">subdivision</span><span class="si">}</span><span class="s2">"</span>
         <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">subdivision</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">11</span><span class="p">}:</span>
         <span class="c1"># Check only up to 11 for now.</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Subdivision needs to be a prime integer, but was </span><span class="si">{</span><span class="n">subdivision</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Subdivision needs to be a prime integer, but was </span><span class="si">{</span><span class="n">subdivision</span><span class="si">}</span><span class="s2">"</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">level</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
@@ -735,11 +806,11 @@
 
 <div class="viewcode-block" id="get_minimum_site_idx_for_binding_sites">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.get_minimum_site_idx_for_binding_sites">[docs]</a>
-<span class="k">def</span> <span class="nf">get_minimum_site_idx_for_binding_sites</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_minimum_site_idx_for_binding_sites</span><span class="p">(</span>
     <span class="n">binding_site_sets</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span>
     <span class="n">energies</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the indices with the minimum energy out of sets of binding sites.</span>
+<span class="w">    </span><span class="sd">"""Get the indices with the minimum energy out of sets of binding sites.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -759,12 +830,12 @@
 <span class="sd">        If the length of `energies` is not the same as the total number of</span>
 <span class="sd">        indices in `binding_site_sets`.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">total_binding_sites</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span>
         <span class="nb">len</span><span class="p">(</span><span class="n">binding_site_set</span><span class="p">)</span> <span class="k">for</span> <span class="n">binding_site_set</span> <span class="ow">in</span> <span class="n">binding_site_sets</span>
     <span class="p">)</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">energies</span><span class="p">)</span> <span class="o">!=</span> <span class="n">total_binding_sites</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Length of energies (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">energies</span><span class="p">)</span><span class="si">}</span><span class="s2">) was not the same as the length of sites (total_binding_sites)&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Length of energies (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">energies</span><span class="p">)</span><span class="si">}</span><span class="s2">) was not the same as the length of sites (total_binding_sites)"</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="n">energies</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">energies</span><span class="p">)</span>
 
@@ -779,10 +850,10 @@
 
 <div class="viewcode-block" id="unwrap_trajectory_from_displacement">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.unwrap_trajectory_from_displacement">[docs]</a>
-<span class="k">def</span> <span class="nf">unwrap_trajectory_from_displacement</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">unwrap_trajectory_from_displacement</span><span class="p">(</span>
     <span class="n">positions</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">cell</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Unwrap trajectory based on displacement between frames.</span>
+<span class="w">    </span><span class="sd">"""Unwrap trajectory based on displacement between frames.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -796,7 +867,7 @@
 <span class="sd">    unwrapped_positions : np.ndarray</span>
 <span class="sd">        Unwrapped positions.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">cell</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
         <span class="n">cell</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">cell</span><span class="p">)</span>
     <span class="n">diff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
@@ -807,32 +878,60 @@
 
 
 
+<div class="viewcode-block" id="unwrap_all_atoms_from_displacement">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.unwrap_all_atoms_from_displacement">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">unwrap_all_atoms_from_displacement</span><span class="p">(</span><span class="n">frames</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Unwrap all atoms from a trajectory.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    frames : list[Atoms]</span>
+<span class="sd">        Frames to unwrap.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    frames : list[Atoms]</span>
+<span class="sd">        Unwrapped frames.</span>
+
+<span class="sd">    """</span>
+    <span class="n">frames</span> <span class="o">=</span> <span class="p">[</span><span class="n">frame</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">atom_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">frames</span><span class="p">[</span><span class="mi">0</span><span class="p">])):</span>
+        <span class="n">positions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span><span class="n">frame</span><span class="o">.</span><span class="n">positions</span><span class="p">[</span><span class="n">atom_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">])</span>
+        <span class="n">unwrapped_positions</span> <span class="o">=</span> <span class="n">unwrap_trajectory_from_displacement</span><span class="p">(</span>
+            <span class="n">positions</span><span class="p">,</span> <span class="n">frames</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">cell</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">frame_idx</span><span class="p">,</span> <span class="n">frame</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">frames</span><span class="p">):</span>
+            <span class="n">frame</span><span class="o">.</span><span class="n">positions</span><span class="p">[</span><span class="n">atom_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">unwrapped_positions</span><span class="p">[</span><span class="n">frame_idx</span><span class="p">,</span> <span class="p">:]</span>
+    <span class="k">return</span> <span class="n">frames</span></div>
+
+
+
 <div class="viewcode-block" id="get_tip4p_water">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.get_tip4p_water">[docs]</a>
-<span class="k">def</span> <span class="nf">get_tip4p_water</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get a water molecule to be used in a TIP4P potential.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_tip4p_water</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get a water molecule to be used in a TIP4P potential.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    water : Atoms</span>
 <span class="sd">        Water molecule</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">x</span> <span class="o">=</span> <span class="n">angleHOH</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">180</span> <span class="o">/</span> <span class="mi">2</span>
     <span class="n">pos</span> <span class="o">=</span> <span class="p">[</span>
         <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
         <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">rOH</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">rOH</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">x</span><span class="p">)],</span>
         <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">rOH</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="o">-</span><span class="n">rOH</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">x</span><span class="p">)],</span>
     <span class="p">]</span>
-    <span class="n">water</span> <span class="o">=</span> <span class="n">Atoms</span><span class="p">(</span><span class="s2">&quot;OH2&quot;</span><span class="p">,</span> <span class="n">positions</span><span class="o">=</span><span class="n">pos</span><span class="p">)</span>
+    <span class="n">water</span> <span class="o">=</span> <span class="n">Atoms</span><span class="p">(</span><span class="s2">"OH2"</span><span class="p">,</span> <span class="n">positions</span><span class="o">=</span><span class="n">pos</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">water</span></div>
 
 
 
 <div class="viewcode-block" id="get_water_molecule_in_box">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.get_water_molecule_in_box">[docs]</a>
-<span class="k">def</span> <span class="nf">get_water_molecule_in_box</span><span class="p">(</span><span class="n">repeat</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Set up water box at 20 deg C density.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_water_molecule_in_box</span><span class="p">(</span><span class="n">repeat</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Set up water box at 20 deg C density.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -846,7 +945,7 @@
 <span class="sd">        Water molecule obtained with :func:`get_tip4p_water` in box with</span>
 <span class="sd">        dimensions of those at 20 degrees C density.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">water_molecule_axis_length</span> <span class="o">=</span> <span class="p">((</span><span class="mf">18.01528</span> <span class="o">/</span> <span class="mf">6.022140857e23</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mf">0.9982</span> <span class="o">/</span> <span class="mf">1e24</span><span class="p">))</span> <span class="o">**</span> <span class="p">(</span>
         <span class="mi">1</span> <span class="o">/</span> <span class="mf">3.0</span>
     <span class="p">)</span>
@@ -868,8 +967,8 @@
 
 <div class="viewcode-block" id="find_all_numbers">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.find_all_numbers">[docs]</a>
-<span class="k">def</span> <span class="nf">find_all_numbers</span><span class="p">(</span><span class="n">string</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Find all numbers in a string.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_all_numbers</span><span class="p">(</span><span class="n">string</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Find all numbers in a string.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -882,18 +981,18 @@
 <span class="sd">        Dictionary with keys the indices of where a number starts,</span>
 <span class="sd">        and values the string that is that number.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">dct</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">((</span><span class="n">m</span><span class="o">.</span><span class="n">start</span><span class="p">(),</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">())</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\d+&quot;</span><span class="p">,</span> <span class="n">string</span><span class="p">))</span>
+<span class="sd">    """</span>
+    <span class="n">dct</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">((</span><span class="n">m</span><span class="o">.</span><span class="n">start</span><span class="p">(),</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">())</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d+"</span><span class="p">,</span> <span class="n">string</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">dct</span></div>
 
 
 
 <div class="viewcode-block" id="convert_species_to_latex">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.convert_species_to_latex">[docs]</a>
-<span class="k">def</span> <span class="nf">convert_species_to_latex</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">convert_species_to_latex</span><span class="p">(</span>
     <span class="n">species</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Format a molecular formula as a LaTeX string, with correct sub- and superscripts.</span>
+<span class="w">    </span><span class="sd">"""Format a molecular formula as a LaTeX string, with correct sub- and superscripts.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -905,7 +1004,7 @@
 <span class="sd">    formatted_species : str | list[str]</span>
 <span class="sd">        Molecular formula formatted as LaTeX string.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">species</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
         <span class="n">formatted_species</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
             <span class="n">convert_species_to_latex</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span> <span class="k">for</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">species</span>
@@ -916,19 +1015,19 @@
     <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">number</span> <span class="ow">in</span> <span class="n">numbers</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">species</span> <span class="o">=</span> <span class="p">(</span>
             <span class="n">species</span><span class="p">[:</span> <span class="n">j</span> <span class="o">+</span> <span class="n">to_skip</span><span class="p">]</span>
-            <span class="o">+</span> <span class="sa">rf</span><span class="s2">&quot;$_</span><span class="se">{{</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="se">}}</span><span class="s2">$&quot;</span>
+            <span class="o">+</span> <span class="sa">rf</span><span class="s2">"$_</span><span class="se">{{</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="se">}}</span><span class="s2">$"</span>
             <span class="o">+</span> <span class="n">species</span><span class="p">[</span><span class="n">j</span> <span class="o">+</span> <span class="n">to_skip</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">number</span><span class="p">)</span> <span class="p">:]</span>
         <span class="p">)</span>
         <span class="n">to_skip</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">number</span><span class="p">)</span> <span class="o">+</span> <span class="mi">4</span>
 
     <span class="c1"># Replace all + and - with superscript + and -</span>
-    <span class="n">formatted_species</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;([^ ])([+-])&quot;</span><span class="p">,</span> <span class="sa">r</span><span class="s2">&quot;\1$^{\2}$&quot;</span><span class="p">,</span> <span class="n">species</span><span class="p">)</span>
+    <span class="n">formatted_species</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"([^ ])([+-])"</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"\1$^{\2}$"</span><span class="p">,</span> <span class="n">species</span><span class="p">)</span>
 
     <span class="c1"># Correct all strings that have number sign to be correct</span>
     <span class="c1"># i.e. $_{number}^{sign}$</span>
     <span class="c1"># This would otherwise be wrongly spaced, as</span>
     <span class="c1"># $_{number}$$^{sign}$, leading to the sign being placed too far.</span>
-    <span class="n">formatted_species</span> <span class="o">=</span> <span class="n">formatted_species</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;$$&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+    <span class="n">formatted_species</span> <span class="o">=</span> <span class="n">formatted_species</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">r</span><span class="s2">"$$"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">formatted_species</span></div>
 
@@ -936,10 +1035,10 @@
 
 <div class="viewcode-block" id="convert_reaction_to_latex">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.convert_reaction_to_latex">[docs]</a>
-<span class="k">def</span> <span class="nf">convert_reaction_to_latex</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">convert_reaction_to_latex</span><span class="p">(</span>
     <span class="n">reaction</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Format a reaction such that it can nicely be formatted in LaTeX.</span>
+<span class="w">    </span><span class="sd">"""Format a reaction such that it can nicely be formatted in LaTeX.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -951,28 +1050,28 @@
 <span class="sd">    str | list[str]</span>
 <span class="sd">        Nicely formatted reaction</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">reaction</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
         <span class="n">formatted_reactions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
             <span class="n">convert_reaction_to_latex</span><span class="p">(</span><span class="n">react</span><span class="p">)</span> <span class="k">for</span> <span class="n">react</span> <span class="ow">in</span> <span class="n">reaction</span>
         <span class="p">]</span>  <span class="c1"># ty: ignore[invalid-assignment]</span>
         <span class="k">return</span> <span class="n">formatted_reactions</span>
-    <span class="n">reaction</span> <span class="o">=</span> <span class="n">reaction</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;#&quot;</span><span class="p">,</span> <span class="sa">r</span><span class="s2">&quot;\#&quot;</span><span class="p">)</span>
-    <span class="n">reaction</span> <span class="o">=</span> <span class="n">reaction</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;-&gt;&quot;</span><span class="p">,</span> <span class="sa">r</span><span class="s2">&quot;$\rightarrow$&quot;</span><span class="p">)</span>
+    <span class="n">reaction</span> <span class="o">=</span> <span class="n">reaction</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"#"</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"\#"</span><span class="p">)</span>
+    <span class="n">reaction</span> <span class="o">=</span> <span class="n">reaction</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"-&gt;"</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"$\rightarrow$"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">convert_species_to_latex</span><span class="p">(</span><span class="n">reaction</span><span class="p">)</span></div>
 
 
 
-<span class="n">_T</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s2">&quot;_T&quot;</span><span class="p">)</span>
+<span class="n">_T</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s2">"_T"</span><span class="p">)</span>
 
 <span class="k">if</span> <span class="n">sys</span><span class="o">.</span><span class="n">version_info</span> <span class="o">&gt;=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">12</span><span class="p">):</span>
-    <span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">batched</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">batched</span>
 <span class="k">else</span><span class="p">:</span>
 
 <div class="viewcode-block" id="batched">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.batched">[docs]</a>
-    <span class="k">def</span> <span class="nf">batched</span><span class="p">(</span><span class="n">iterable</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">_T</span><span class="p">],</span> <span class="n">chunk_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">_T</span><span class="p">,</span> <span class="o">...</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Batch an iterable.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">batched</span><span class="p">(</span><span class="n">iterable</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">_T</span><span class="p">],</span> <span class="n">chunk_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">_T</span><span class="p">,</span> <span class="o">...</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Batch an iterable.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -996,9 +1095,9 @@
 <span class="sd">        -----</span>
 <span class="sd">        If using python 3.12 or higher, :func:`itertools.batched` is used instead.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="n">chunk_size</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Batched chunk size needs to be greater than 0, but was </span><span class="si">{</span><span class="n">chunk_size</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Batched chunk size needs to be greater than 0, but was </span><span class="si">{</span><span class="n">chunk_size</span><span class="si">}</span><span class="s2">"</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         <span class="n">iterator</span> <span class="o">=</span> <span class="nb">iter</span><span class="p">(</span><span class="n">iterable</span><span class="p">)</span>
         <span class="k">while</span> <span class="n">chunk</span> <span class="o">:=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">islice</span><span class="p">(</span><span class="n">iterator</span><span class="p">,</span> <span class="n">chunk_size</span><span class="p">)):</span>
@@ -1008,10 +1107,10 @@
 
 <div class="viewcode-block" id="verify_is_water_molecule">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.verify_is_water_molecule">[docs]</a>
-<span class="k">def</span> <span class="nf">verify_is_water_molecule</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">verify_is_water_molecule</span><span class="p">(</span>
     <span class="n">indices</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">symbols</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">typing</span><span class="o">.</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">bytes_</span><span class="p">]</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Verify that the indices and symbols correspond to a water molecule.</span>
+<span class="w">    </span><span class="sd">"""Verify that the indices and symbols correspond to a water molecule.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -1023,24 +1122,40 @@
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the length of `indices` is not 3, or it does not correspond to ``&quot;OH2&quot;`` in that order.</span>
+<span class="sd">        If the length of `indices` is not 3, or it does not correspond to ``"OH2"`` in that order.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">indices</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Expected number of neighbors of O to be 3 (including O itself), but got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">indices</span><span class="p">)</span><span class="si">}</span><span class="s2"> (with symbols &#39;</span><span class="si">{</span><span class="n">symbols</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span><span class="si">}</span><span class="s2">&#39;)&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Expected number of neighbors of O to be 3 (including O itself), but got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">indices</span><span class="p">)</span><span class="si">}</span><span class="s2"> (with symbols '</span><span class="si">{</span><span class="n">symbols</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span><span class="si">}</span><span class="s2">')"</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="n">symbols</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;OH2&quot;</span><span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Expected symbols &#39;OH2&#39;, got &#39;</span><span class="si">{</span><span class="n">symbols</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span><span class="si">}</span><span class="s2">&#39;&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="n">symbols</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"OH2"</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Expected symbols 'OH2', got '</span><span class="si">{</span><span class="n">symbols</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span><span class="si">}</span><span class="s2">'"</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="unwrap_bulk_water">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.unwrap_bulk_water">[docs]</a>
-<span class="k">def</span> <span class="nf">unwrap_bulk_water</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">unwrap_bulk_water</span><span class="p">(</span>
     <span class="n">water_bulk</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">cutoffs</span><span class="p">:</span> <span class="nb">list</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
-    <span class="n">water_bulk</span> <span class="o">=</span> <span class="n">water_bulk</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="w">    </span><span class="sd">"""Unwrap bulk water along the z-axis.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    water_bulk : Atoms</span>
+<span class="sd">        Water bulk geometry</span>
+<span class="sd">    cutoffs : list | np.ndarray | None</span>
+<span class="sd">        Cutoffs for each atom. If None, use the :data:`ase.data.covalent_radii`.</span>
+<span class="sd">        Default: None</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    water_bulk : Atoms</span>
+<span class="sd">        Water bulk unwrapped along the z-axis.</span>
+
+<span class="sd">    """</span>
+    <span class="n">water_bulk</span><span class="p">:</span> <span class="n">Atoms</span> <span class="o">=</span> <span class="n">water_bulk</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 
     <span class="n">positions</span> <span class="o">=</span> <span class="n">water_bulk</span><span class="o">.</span><span class="n">get_positions</span><span class="p">(</span><span class="n">wrap</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">neighbor_list</span> <span class="o">=</span> <span class="n">build_neighbor_list</span><span class="p">(</span>
@@ -1067,42 +1182,15 @@
 
 
 
-<div class="viewcode-block" id="add_vacuum_to_unwrapped_water_bulk">
-<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.add_vacuum_to_unwrapped_water_bulk">[docs]</a>
-<span class="k">def</span> <span class="nf">add_vacuum_to_unwrapped_water_bulk</span><span class="p">(</span>
-    <span class="n">unwrapped_water_bulk</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
-    <span class="n">vacuum_height</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Add a vacuum to unwrapped water bulk.</span>
-
-<span class="sd">    Parameters</span>
-<span class="sd">    ----------</span>
-<span class="sd">    unwrapped_water_bulk : Atoms</span>
-<span class="sd">        Unwrapped water bulk produced by :func:`unwrap_bulk_water`.</span>
-<span class="sd">    vacuum_height : int | float</span>
-<span class="sd">        Height of vacuum to add</span>
-
-<span class="sd">    Returns</span>
-<span class="sd">    -------</span>
-<span class="sd">    water_surface : Atoms</span>
-<span class="sd">        Water surface</span>
-
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">water_surface</span> <span class="o">=</span> <span class="n">unwrapped_water_bulk</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-    <span class="n">water_surface</span><span class="o">.</span><span class="n">cell</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">+=</span> <span class="n">vacuum_height</span>
-    <span class="k">return</span> <span class="n">water_surface</span></div>
-
-
-
 <div class="viewcode-block" id="create_water_surface_from_bulk">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.create_water_surface_from_bulk">[docs]</a>
-<span class="k">def</span> <span class="nf">create_water_surface_from_bulk</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_water_surface_from_bulk</span><span class="p">(</span>
     <span class="n">water_bulk</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
     <span class="n">vacuum_height</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">verify_molecules</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">cutoffs</span><span class="p">:</span> <span class="nb">list</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create a water surface from a water bulk structure.</span>
+<span class="w">    </span><span class="sd">"""Create a water surface from a water bulk structure.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -1115,21 +1203,18 @@
 <span class="sd">        to be considered a water molecule using :func:`verify_is_water_molecule`.</span>
 <span class="sd">        Default = True.</span>
 <span class="sd">    cutoffs : list | np.ndarray | None</span>
-<span class="sd">        Cutoffs to build the neighbor list. Only used when `verify_molecules` is True.</span>
-<span class="sd">        Default = None.</span>
+<span class="sd">        Cutoffs for each atom. If None, use the :data:`ase.data.covalent_radii`.</span>
+<span class="sd">        Default: None</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    water_surface : Atoms</span>
 <span class="sd">        Water surface</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">unwrapped_water_bulk</span> <span class="o">=</span> <span class="n">unwrap_bulk_water</span><span class="p">(</span><span class="n">water_bulk</span><span class="p">,</span> <span class="n">cutoffs</span><span class="o">=</span><span class="n">cutoffs</span><span class="p">)</span>
-
-    <span class="n">water_surface</span> <span class="o">=</span> <span class="n">add_vacuum_to_unwrapped_water_bulk</span><span class="p">(</span>
-        <span class="n">unwrapped_water_bulk</span><span class="p">,</span>
-        <span class="n">vacuum_height</span><span class="p">,</span>
-    <span class="p">)</span>
+    <span class="n">water_surface</span><span class="p">:</span> <span class="n">Atoms</span> <span class="o">=</span> <span class="n">unwrapped_water_bulk</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">add_vacuum</span><span class="p">(</span><span class="n">water_surface</span><span class="p">,</span> <span class="n">vacuum_height</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">verify_molecules</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">water_surface</span>
@@ -1146,8 +1231,8 @@
 
 <div class="viewcode-block" id="capitalize_each_word">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.capitalize_each_word">[docs]</a>
-<span class="k">def</span> <span class="nf">capitalize_each_word</span><span class="p">(</span><span class="n">string</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Capitalize each word in a string.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">capitalize_each_word</span><span class="p">(</span><span class="n">string</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Capitalize each word in a string.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -1161,18 +1246,18 @@
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
-<span class="sd">    &gt;&gt;&gt; capitalize_each_word(&quot;Hello world!&quot;)</span>
-<span class="sd">    &#39;Hello World!&#39;</span>
+<span class="sd">    &gt;&gt;&gt; capitalize_each_word("Hello world!")</span>
+<span class="sd">    'Hello World!'</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">return</span> <span class="s2">&quot; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">word</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">string</span><span class="o">.</span><span class="n">split</span><span class="p">())</span></div>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">word</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">string</span><span class="o">.</span><span class="n">split</span><span class="p">())</span></div>
 
 
 
 <div class="viewcode-block" id="get_directory">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.get_directory">[docs]</a>
-<span class="k">def</span> <span class="nf">get_directory</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the directory from a filepath or return the directory.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_directory</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get the directory from a filepath or return the directory.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -1189,7 +1274,7 @@
 <span class="sd">    FileNotFoundError</span>
 <span class="sd">        If `path` is not a file or a directory.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
@@ -1197,29 +1282,306 @@
     <span class="k">elif</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
         <span class="k">return</span> <span class="n">path</span><span class="o">.</span><span class="n">parent</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">FileNotFoundError</span></div>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Path '</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">' is not a file and not a directory."</span>
+        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
 
 
 
-<span class="nd">@contextlib</span><span class="o">.</span><span class="n">contextmanager</span>
-<div class="viewcode-block" id="set_current_directory">
-<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.set_current_directory">[docs]</a>
-<span class="k">def</span> <span class="nf">set_current_directory</span><span class="p">(</span><span class="n">directory</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Generator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Temporarily set the current directory.</span>
+<div class="viewcode-block" id="is_number">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.is_number">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_number</span><span class="p">(</span><span class="n">string</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get whether a number can be converted to a float.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    directory : str | Path</span>
-<span class="sd">        Directory to set current working directory to</span>
+<span class="sd">    string : str</span>
+<span class="sd">        String to test</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">wd</span> <span class="o">=</span> <span class="n">Path</span><span class="o">.</span><span class="n">cwd</span><span class="p">()</span>
-    <span class="n">os</span><span class="o">.</span><span class="n">chdir</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    bool</span>
+<span class="sd">        Whether the string can be turned into a number.</span>
+
+<span class="sd">    """</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="k">yield</span>
-    <span class="k">finally</span><span class="p">:</span>
-        <span class="n">os</span><span class="o">.</span><span class="n">chdir</span><span class="p">(</span><span class="n">wd</span><span class="p">)</span></div>
+        <span class="nb">float</span><span class="p">(</span><span class="n">string</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span></div>
 
+
+
+<div class="viewcode-block" id="to_bool">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.to_bool">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">to_bool</span><span class="p">(</span><span class="n">string</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Convert a string to a bool.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    string : str</span>
+<span class="sd">        String to convert.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    bool</span>
+<span class="sd">        Whet</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        When the bool could not be determined.</span>
+
+<span class="sd">    """</span>
+    <span class="n">string</span> <span class="o">=</span> <span class="n">string</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">string</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"false"</span><span class="p">,</span> <span class="s2">"f"</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"n"</span><span class="p">}:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="n">string</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"true"</span><span class="p">,</span> <span class="s2">"t"</span><span class="p">,</span> <span class="s2">"yes"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">}:</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Could not determine bool from string </span><span class="si">{</span><span class="n">string</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="atoms_are_almost_equal">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.atoms_are_almost_equal">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">atoms_are_almost_equal</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">atol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test whether the atoms are equal, to some tolerance on the positions.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    atoms : Atoms</span>
+<span class="sd">        Atoms instance to compare</span>
+<span class="sd">    other : Atoms</span>
+<span class="sd">        Other atoms to compare to</span>
+<span class="sd">    atol : float</span>
+<span class="sd">        Absolute tolerance to compare positions. Default = 1e-5.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    bool</span>
+<span class="sd">        Whether the atoms have the same number of atoms, symbols and</span>
+<span class="sd">        (within tolerance) positions.</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span>
+        <span class="nb">len</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">other</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">symbols</span> <span class="o">==</span> <span class="n">other</span><span class="o">.</span><span class="n">symbols</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">positions</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">positions</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">atol</span><span class="p">)</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="CachedCalculator">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.CachedCalculator">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">CachedCalculator</span><span class="p">(</span><span class="n">Calculator</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Calculator instance that takes energies from a cache."""</span>
+
+<div class="viewcode-block" id="CachedCalculator.implemented_properties">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.CachedCalculator.implemented_properties">[docs]</a>
+    <span class="n">implemented_properties</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"energy"</span><span class="p">]</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cache_atoms</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="n">atol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-5</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Initialize the calculator.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        cache_atoms : Iterable[Atoms]</span>
+<span class="sd">            Atoms to put in the cache.</span>
+<span class="sd">        atol : float</span>
+<span class="sd">            Absolute tolerance to compare equality of positions between Atoms.</span>
+<span class="sd">            Default = 1e-5 (good value for reading from ORCA output or xyz files).</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If `cache_atoms` is empty.</span>
+
+<span class="sd">        """</span>
+        <span class="n">Calculator</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="n">cache_atoms</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">cache_atoms</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">cache_atoms</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"'cache_atoms' was empty."</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_cached_atoms</span> <span class="o">=</span> <span class="n">cache_atoms</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_atol</span> <span class="o">=</span> <span class="n">atol</span>
+
+<div class="viewcode-block" id="CachedCalculator.calculate">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.CachedCalculator.calculate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">calculate</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">properties</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">system_changes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">all_changes</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Calculate the `properties` of the `atoms`, and store it in `self.results`.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        atoms : Atoms | None</span>
+<span class="sd">            Atoms to calculate. If None, use the cached atoms.</span>
+<span class="sd">            Default = None.</span>
+<span class="sd">        properties : list[str] | None</span>
+<span class="sd">            Properties to calculate. If None, use `self.implemented_properties`.</span>
+<span class="sd">            Default = None.</span>
+<span class="sd">        system_changes : list[str]</span>
+<span class="sd">            Changes of the atoms. Default = :data:`ase.calculators.calculator.all_changes`.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">properties</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">properties</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">implemented_properties</span>
+        <span class="n">Calculator</span><span class="o">.</span><span class="n">calculate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">atoms</span><span class="p">,</span> <span class="n">properties</span><span class="p">,</span> <span class="n">system_changes</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span>
+
+        <span class="k">for</span> <span class="n">cached_atom</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cached_atoms</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">atoms_are_almost_equal</span><span class="p">(</span><span class="n">cached_atom</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">atoms</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_atol</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="s2">"energy"</span><span class="p">:</span> <span class="n">cached_atom</span><span class="o">.</span><span class="n">get_potential_energy</span><span class="p">(),</span>
+                <span class="p">}</span>
+                <span class="k">return</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="get_maximum_num_workers">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.get_maximum_num_workers">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_maximum_num_workers</span><span class="p">(</span><span class="n">max_workers</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get the maximum number of workers.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    max_workers : int</span>
+<span class="sd">        Maximum number of workers set by the user. If -1, uses all available cores.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    int</span>
+<span class="sd">        Maximum number of workers</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    RuntimeError</span>
+<span class="sd">        If :func:`os.cpu_count()` cannot determine the number of cpu cores on the system,</span>
+<span class="sd">        and `max_workers` is -1.</span>
+
+<span class="sd">    """</span>
+    <span class="n">cpu_count</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">cpu_count</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">cpu_count</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">max_workers</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"`max_workers` was -1, but `os.cpu_count()` returned None. Could not determine number of workers."</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"`os.cpu_count()` returned None, so cannot check number of workers. Using </span><span class="si">{</span><span class="n">max_workers</span><span class="si">=}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">category</span><span class="o">=</span><span class="ne">RuntimeWarning</span><span class="p">,</span>
+            <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">max_workers</span>
+
+    <span class="k">if</span> <span class="n">max_workers</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">cpu_count</span> <span class="o">-</span> <span class="mi">1</span>
+
+    <span class="k">if</span> <span class="n">max_workers</span> <span class="o">&lt;</span> <span class="n">cpu_count</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">max_workers</span>
+
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"`max_workers` was larger than or equal to the number of cores on the system (</span><span class="si">{</span><span class="n">max_workers</span><span class="si">}</span><span class="s2">&gt;=</span><span class="si">{</span><span class="n">cpu_count</span><span class="si">}</span><span class="s2">). Using </span><span class="si">{</span><span class="n">cpu_count</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> workers instead."</span><span class="p">,</span>
+        <span class="n">category</span><span class="o">=</span><span class="ne">RuntimeWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">cpu_count</span> <span class="o">-</span> <span class="mi">1</span></div>
+
+
+
+<div class="viewcode-block" id="translate_to_center_of_cell">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.translate_to_center_of_cell">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">translate_to_center_of_cell</span><span class="p">(</span>
+    <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">position</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">which</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"xyz"</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Translate a `position` to the center of the cell.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    atoms : Atoms</span>
+<span class="sd">        Atoms to translate.</span>
+<span class="sd">    position : np.ndarray</span>
+<span class="sd">        Position to be the new center of the cell.</span>
+<span class="sd">    which : str</span>
+<span class="sd">        Which axes to translate. Default = "xyz".</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    atoms : Atoms</span>
+<span class="sd">        Atoms with `position` translated at the center of the cell,</span>
+<span class="sd">        in dimensions `which`.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If `atoms.cell` is None, or not all dimensions of the cell are periodic.</span>
+
+<span class="sd">    """</span>
+    <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">atoms</span><span class="o">.</span><span class="n">cell</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Atoms are not fully periodic. Cell: </span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="si">}</span><span class="s2">, pbc: </span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+    <span class="n">cell</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="p">)</span>
+    <span class="n">which</span> <span class="o">=</span> <span class="n">which</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="k">if</span> <span class="s2">"x"</span> <span class="ow">in</span> <span class="n">which</span><span class="p">:</span>
+        <span class="n">x_translation</span> <span class="o">=</span> <span class="n">cell</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">-</span> <span class="n">position</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">x_translation</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="s2">"y"</span> <span class="ow">in</span> <span class="n">which</span><span class="p">:</span>
+        <span class="n">y_translation</span> <span class="o">=</span> <span class="n">cell</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">-</span> <span class="n">position</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">y_translation</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="s2">"z"</span> <span class="ow">in</span> <span class="n">which</span><span class="p">:</span>
+        <span class="n">z_translation</span> <span class="o">=</span> <span class="n">cell</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">-</span> <span class="n">position</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">z_translation</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">translation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">((</span><span class="n">x_translation</span><span class="p">,</span> <span class="n">y_translation</span><span class="p">,</span> <span class="n">z_translation</span><span class="p">),</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">atoms</span><span class="o">.</span><span class="n">translate</span><span class="p">(</span><span class="n">translation</span><span class="p">)</span>
+    <span class="n">atoms</span><span class="o">.</span><span class="n">wrap</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">atoms</span></div>
+
+
+
+<span class="nd">@overload</span>
+<div class="viewcode-block" id="get_first">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/utils/index.html#molecular_simulation_tools.utils.get_first">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_first</span><span class="p">(</span><span class="n">iterable</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">_T</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">_T</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">_T</span><span class="p">]]:</span> <span class="o">...</span></div>
+
+<span class="nd">@overload</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_first</span><span class="p">(</span><span class="n">iterable</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">_T</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">_T</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">_T</span><span class="p">,</span> <span class="o">...</span><span class="p">]]:</span> <span class="o">...</span>
+<span class="nd">@overload</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_first</span><span class="p">(</span><span class="n">iterable</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">_T</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">_T</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">_T</span><span class="p">]]:</span> <span class="o">...</span>
+<span class="nd">@overload</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_first</span><span class="p">(</span><span class="n">iterable</span><span class="p">:</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">_T</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">_T</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">_T</span><span class="p">]]:</span> <span class="o">...</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_first</span><span class="p">(</span>
+    <span class="n">iterable</span><span class="p">:</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">_T</span><span class="p">]</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">_T</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">_T</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">_T</span><span class="p">]</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">_T</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Get the first item from an iterator, without exhausting it.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    iterable : Iterator[_T] | Sequence[_T]</span>
+<span class="sd">        Iterable. Can be a list, tuple or generator.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    item : _T</span>
+<span class="sd">        first item in the iterable</span>
+<span class="sd">    Iterator[_T] | Sequence[_T]</span>
+<span class="sd">        Unchanged `iterable`.</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">iterable</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">iterable</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">iterable</span>
+
+    <span class="n">item</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">iterable</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">item</span><span class="p">,</span> <span class="n">itertools</span><span class="o">.</span><span class="n">chain</span><span class="p">([</span><span class="n">item</span><span class="p">],</span> <span class="n">iterable</span><span class="p">)</span>
 </pre></div>
 
            </div>

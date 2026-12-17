@@ -14,11 +14,37 @@ Classes
 
 .. autoapisummary::
 
+   molecular_simulation_tools.slurm_manager.job.JobStatus
    molecular_simulation_tools.slurm_manager.job.SlurmJob
 
 
 Module Contents
 ---------------
+
+.. py:class:: JobStatus
+
+   Bases: :py:obj:`enum.StrEnum`
+
+
+   The status of a SlurmJob.
+
+   Initialize self.  See help(type(self)) for accurate signature.
+
+
+   .. py:attribute:: COMPLETED
+
+
+   .. py:attribute:: FAILED
+
+
+   .. py:attribute:: PENDING
+
+
+   .. py:attribute:: RUNNING
+
+
+   .. py:attribute:: UNKNOWN
+
 
 .. py:class:: SlurmJob(job_id: str | int)
 
@@ -31,15 +57,6 @@ Module Contents
    .. py:method:: cancel() -> None
 
       Cancel this job.
-
-
-
-   .. py:method:: get_state() -> str
-
-      Get the state of the job.
-
-      :returns: **state** -- State of the job.
-      :rtype: str
 
 
 
@@ -79,6 +96,10 @@ Module Contents
       :param directory: Directory in which to execute command.
                         The directory should already exist. Default: "."
       :type directory: str | Path
+      :param force: Whether to force the execution of the command.
+                    Default = False, which returns the `SlurmJob` from the previously started
+                    command if it started from the same command in the same directory.
+      :type force: bool
 
       :returns: Initialized `SlurmJob` instance.
       :rtype: SlurmJob
@@ -99,5 +120,12 @@ Module Contents
                              Default = 0.5.
       :type sleep_interval: float
 
+
+
+   .. py:property:: state
+      :type: JobStatus
+
+
+      The state of the job.
 
 

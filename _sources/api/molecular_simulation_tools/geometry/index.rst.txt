@@ -9,11 +9,28 @@ molecular_simulation_tools.geometry
 
 
 
+Attributes
+----------
+
+.. autoapisummary::
+
+   molecular_simulation_tools.geometry.WaterHydrogenBondingNetwork
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   molecular_simulation_tools.geometry.HydrogenBondingType
+
+
 Functions
 ---------
 
 .. autoapisummary::
 
+   molecular_simulation_tools.geometry.add_molecule_image
    molecular_simulation_tools.geometry.calculate_rmsd
    molecular_simulation_tools.geometry.construct_grid_in_cell
    molecular_simulation_tools.geometry.course_grain_binding_sites
@@ -21,14 +38,94 @@ Functions
    molecular_simulation_tools.geometry.cut_out_trajectory_within_radius
    molecular_simulation_tools.geometry.discretize_cell_length
    molecular_simulation_tools.geometry.find_min_height_for_adsorbate_on_surface
+   molecular_simulation_tools.geometry.find_min_height_for_adsorbate_on_surface_grid
    molecular_simulation_tools.geometry.find_min_height_for_distance
+   molecular_simulation_tools.geometry.get_all_hydrogen_bonding_counts
    molecular_simulation_tools.geometry.get_atoms_indices_within_radius
    molecular_simulation_tools.geometry.get_constraint_outside_radius
+   molecular_simulation_tools.geometry.get_hydrogen_bonding_network
+   molecular_simulation_tools.geometry.get_hydrogen_bonding_type
+   molecular_simulation_tools.geometry.get_molecule_idx_of_atom
+   molecular_simulation_tools.geometry.get_periodic_images_within_radius
    molecular_simulation_tools.geometry.get_two_dimensional_distances
+   molecular_simulation_tools.geometry.make_cutout
 
 
 Module Contents
 ---------------
+
+.. py:class:: HydrogenBondingType
+
+   Bases: :py:obj:`enum.StrEnum`
+
+
+   Hydrogen bonding types in water.
+
+   Initialize self.  See help(type(self)) for accurate signature.
+
+
+   .. py:method:: from_counts(*, donors: int, acceptors: int) -> HydrogenBondingType
+      :classmethod:
+
+
+      Instantiate the HydrogenBondingType from the number of donors and acceptors.
+
+      :param donors: The number of donors
+      :type donors: int
+      :param acceptors: The number of acceptors.
+      :type acceptors: int
+
+      :returns: The type corresponding to the counts.
+      :rtype: HydrogenBondingType
+
+
+
+   .. py:attribute:: A
+
+
+   .. py:attribute:: AA
+
+
+   .. py:attribute:: AAA
+
+
+   .. py:attribute:: D
+
+
+   .. py:attribute:: DA
+
+
+   .. py:attribute:: DAA
+
+
+   .. py:attribute:: DAAA
+
+
+   .. py:attribute:: DD
+
+
+   .. py:attribute:: DDA
+
+
+   .. py:attribute:: DDAA
+
+
+   .. py:attribute:: DDAAA
+
+
+   .. py:attribute:: DDD
+
+
+   .. py:attribute:: DDDA
+
+
+   .. py:attribute:: DDDAA
+
+
+   .. py:attribute:: NONE
+
+
+.. py:function:: add_molecule_image(selected: set[tuple[int, tuple[int, int, int]]], molecule: list[int], image: tuple[int, int, int]) -> None
 
 .. py:function:: calculate_rmsd(atoms: ase.Atoms, target: ase.Atoms, indices: int | list[int] | None, permute: bool = True, return_permuted_target: bool = True) -> tuple[float, tuple[ase.Atoms, ase.Atoms]]
 
@@ -70,7 +167,7 @@ Module Contents
              * **Y** (*numpy.ndarray*) -- Grid of y coordinates
 
 
-.. py:function:: course_grain_binding_sites(sites: list[ase.Atoms], indices: int | list[int] | None, max_rmsd: int | float = 0.5, permute: bool = True, top_down: bool = False) -> list[set[int]]
+.. py:function:: course_grain_binding_sites(sites: list[ase.Atoms], indices: int | list[int] | None, max_rmsd: int | float = 10, permute: bool = True, top_down: bool = False) -> list[set[int]]
 
    Course grain binding sites that are near to eachother.
 
@@ -169,7 +266,33 @@ Module Contents
    :rtype: numpy.ndarray
 
 
-.. py:function:: find_min_height_for_adsorbate_on_surface(surface: ase.Atoms, ngrid: int | tuple[int, int], distance: float, adsorbate: ase.Atoms | None = None) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray]
+.. py:function:: find_min_height_for_adsorbate_on_surface(surface: ase.Atoms, adsorbate_origin: numpy.ndarray, distance: float, adsorbate: ase.Atoms | None = None) -> float
+
+   Find the minimum height to place an adsorbate at least `distance` away from surface atoms.
+
+   Calculate the minimum height for `adsorbate` for it to have all its
+   atoms at least `distance` away from the other atoms in `surface`.
+
+   The returned points correspond to placing the center-of-mass of `adsorbate`
+   at ``(x, y, z)``, such that the minimum distance to any atom in the surface is
+   `distance`.
+
+   :param surface: Surface
+   :type surface: Atoms
+   :param adsorbate_origin: Origin of adsorbate
+   :type adsorbate_origin: numpy.ndarray
+   :param distance: Distance from all other atoms.
+   :type distance: float
+   :param adsorbate: Adsorbate. If None, create a dummy Atoms instance with one atom.
+                     Default = None.
+   :type adsorbate: Atoms | None
+
+   :returns: **max_height** -- Height to place adsorbate at for it to be `distance` from all atoms
+             in the surface.
+   :rtype: float
+
+
+.. py:function:: find_min_height_for_adsorbate_on_surface_grid(surface: ase.Atoms, ngrid: int | tuple[int, int], distance: float, adsorbate: ase.Atoms | None = None) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray]
 
    Find the minimum height to place an adsorbate at least `distance` away from surface atoms.
 
@@ -222,6 +345,16 @@ Module Contents
        are found in `point_coordinates` (in a 2D projection).
 
 
+.. py:function:: get_all_hydrogen_bonding_counts(molecules: collections.abc.Iterable[collections.abc.Iterable[int]], network: WaterHydrogenBondingNetwork) -> collections.Counter[HydrogenBondingType]
+
+   Get a summary of the number of each hydrogen bonding type.
+
+   :param molecules:
+   :type molecules: Iterable[Iterable[int]]
+   :param network: Network of hydrogen bonds.
+   :type network: WaterHydrogenBondingNetwork
+
+
 .. py:function:: get_atoms_indices_within_radius(atoms: ase.Atoms, center: numpy.ndarray, radius: float) -> tuple[numpy.ndarray, numpy.ndarray]
 
    Get the indices of all atoms within `radius` of `center`.
@@ -252,6 +385,35 @@ Module Contents
    :rtype: FixAtoms
 
 
+.. py:function:: get_hydrogen_bonding_network(atoms: ase.Atoms, max_hydrogen_bond_length: float = 3.0, max_hydrogen_bond_angle: float = 20.0) -> WaterHydrogenBondingNetwork
+
+   Get the hydrogen bonding network of water.
+
+   :param atoms: Atoms to analyze
+   :type atoms: Atoms
+   :param max_hydrogen_bond_length: Maximum length of a hydrogen bond. Default = 3.0 Angstrom.
+   :type max_hydrogen_bond_length: float
+   :param max_hydrogen_bond_angle: Maximum angle between O----H-O. Default = 20.0 degrees.
+   :type max_hydrogen_bond_angle: float
+
+   :returns: **network** -- List of all hydrogen bonds in the geometry.
+   :rtype: WaterHydrogenBondingNetwork
+
+   :raises ValueError: If a hydrogen atom is covalently bound to more than one oxygen atom, or none at all.
+
+
+.. py:function:: get_hydrogen_bonding_type(atomic_indices_in_molecule: collections.abc.Iterable[int], network: WaterHydrogenBondingNetwork) -> HydrogenBondingType
+
+.. py:function:: get_molecule_idx_of_atom(molecules: list[numpy.ndarray], atom_indices: collections.abc.Iterable[int]) -> dict[int, int]
+
+.. py:function:: get_periodic_images_within_radius(atoms: ase.Atoms, center: numpy.ndarray, radius: float) -> tuple[list[int], list[tuple[int, int, int]]]
+
+   Return atom indices and periodic translation vectors inside a sphere.
+
+   Each returned pair ``(index, translation)`` identifies a particular
+   periodic image of an atom.
+
+
 .. py:function:: get_two_dimensional_distances(x: float, y: float, point_coordinates: numpy.ndarray, box_size: numpy.ndarray | None = None) -> numpy.ndarray
 
    Calculate the two-dimensional projected distance, including PBCs.
@@ -269,5 +431,11 @@ Module Contents
    :returns: **distances** -- Array with two-dimensional distances from ``(x, y)`` to the N points in
              `point_coordinates`.
    :rtype: numpy.ndarray
+
+
+.. py:function:: make_cutout(atoms: ase.Atoms, selected: collections.abc.Iterable[tuple[int, tuple[int, int, int]]]) -> ase.Atoms
+
+.. py:type:: WaterHydrogenBondingNetwork
+   :canonical: list[tuple[int, int, int]]
 
 

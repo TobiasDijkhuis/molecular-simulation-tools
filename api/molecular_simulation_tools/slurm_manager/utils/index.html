@@ -7,7 +7,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>molecular_simulation_tools.slurm_manager.utils &mdash; molecular-simulation-tools  documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -24,7 +24,7 @@
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
     <link rel="next" title="molecular_simulation_tools.utils" href="../../utils/index.html" />
-    <link rel="prev" title="molecular_simulation_tools.slurm_manager.manager" href="../manager/index.html" /> 
+    <link rel="prev" title="molecular_simulation_tools.slurm_manager.options" href="../options/index.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -51,6 +51,7 @@
 <li class="toctree-l1 current"><a class="reference internal" href="../../../index.html">API Reference</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="../../index.html">molecular_simulation_tools</a><ul class="current">
 <li class="toctree-l3 current"><a class="reference internal" href="../../index.html#submodules">Submodules</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="../../benchmark/index.html">molecular_simulation_tools.benchmark</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../cli/index.html">molecular_simulation_tools.cli</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../connectivity/index.html">molecular_simulation_tools.connectivity</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../eon/index.html">molecular_simulation_tools.eon</a></li>
@@ -103,13 +104,13 @@
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading"></a></h2>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.slurm_manager.utils.get_user" title="molecular_simulation_tools.slurm_manager.utils.get_user"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_user</span></code></a>(→ str)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.slurm_manager.utils.get_user" title="molecular_simulation_tools.slurm_manager.utils.get_user"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_user</span></code></a>() → str</p></td>
 <td><p>Get the username of the user by running &quot;$whoami&quot;.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.slurm_manager.utils.is_slurm_active" title="molecular_simulation_tools.slurm_manager.utils.is_slurm_active"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_slurm_active</span></code></a>(→ bool)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.slurm_manager.utils.is_slurm_active" title="molecular_simulation_tools.slurm_manager.utils.is_slurm_active"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_slurm_active</span></code></a>() → bool</p></td>
 <td><p>Run a command to find out if slurm is installed and active.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.slurm_manager.utils.same_submission_script_already_submitted" title="molecular_simulation_tools.slurm_manager.utils.same_submission_script_already_submitted"><code class="xref py py-obj docutils literal notranslate"><span class="pre">same_submission_script_already_submitted</span></code></a>(→ tuple[bool, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.slurm_manager.utils.same_submission_script_already_submitted" title="molecular_simulation_tools.slurm_manager.utils.same_submission_script_already_submitted"><code class="xref py py-obj docutils literal notranslate"><span class="pre">same_submission_script_already_submitted</span></code></a>(...) → tuple[bool, int | None]</p></td>
 <td><p>Whether the same submission script has already been submitted to Slurm.</p></td>
 </tr>
 </tbody>
@@ -119,54 +120,50 @@
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading"></a></h2>
 <dl class="py function">
 <dt class="sig sig-object py" id="molecular_simulation_tools.slurm_manager.utils.get_user">
-<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.slurm_manager.utils.</span></span><span class="sig-name descname"><span class="pre">get_user</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.14)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../../../../_modules/molecular_simulation_tools/slurm_manager/utils.html#get_user"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.slurm_manager.utils.get_user" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.slurm_manager.utils.</span></span><span class="sig-name descname"><span class="pre">get_user</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../../../../_modules/molecular_simulation_tools/slurm_manager/utils.html#get_user"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.slurm_manager.utils.get_user" title="Link to this definition"></a></dt>
 <dd><p>Get the username of the user by running “$whoami”.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>user</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.14)">str</a></p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="molecular_simulation_tools.slurm_manager.utils.is_slurm_active">
-<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.slurm_manager.utils.</span></span><span class="sig-name descname"><span class="pre">is_slurm_active</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.14)"><span class="pre">bool</span></a></span></span><a class="reference internal" href="../../../../_modules/molecular_simulation_tools/slurm_manager/utils.html#is_slurm_active"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.slurm_manager.utils.is_slurm_active" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.slurm_manager.utils.</span></span><span class="sig-name descname"><span class="pre">is_slurm_active</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="reference internal" href="../../../../_modules/molecular_simulation_tools/slurm_manager/utils.html#is_slurm_active"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.slurm_manager.utils.is_slurm_active" title="Link to this definition"></a></dt>
 <dd><p>Run a command to find out if slurm is installed and active.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>whether slurm is installed and active.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.14)">bool</a></p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="molecular_simulation_tools.slurm_manager.utils.same_submission_script_already_submitted">
-<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.slurm_manager.utils.</span></span><span class="sig-name descname"><span class="pre">same_submission_script_already_submitted</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">submission_script_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.14)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.14)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.14)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.14)"><span class="pre">bool</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.14)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.14)"><span class="pre">None</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../../_modules/molecular_simulation_tools/slurm_manager/utils.html#same_submission_script_already_submitted"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.slurm_manager.utils.same_submission_script_already_submitted" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.slurm_manager.utils.</span></span><span class="sig-name descname"><span class="pre">same_submission_script_already_submitted</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">submission_script_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../../_modules/molecular_simulation_tools/slurm_manager/utils.html#same_submission_script_already_submitted"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.slurm_manager.utils.same_submission_script_already_submitted" title="Link to this definition"></a></dt>
 <dd><p>Whether the same submission script has already been submitted to Slurm.</p>
-<section id="inputs">
-<h3>Inputs<a class="headerlink" href="#inputs" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>submission_script_path<span class="classifier">str | Path</span></dt><dd><p>path to job submission script. Absolute path.</p>
-</dd>
-</dl>
 <dl class="field-list simple">
-<dt class="field-odd">returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Whether the job has already been submitted, and if so its job ID.</p>
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>submission_script_path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>Path</em>) – path to job submission script. Absolute path.</p>
 </dd>
-<dt class="field-even">rtype<span class="colon">:</span></dt>
-<dd class="field-even"><p>tuple[bool, int | None]</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Whether the job has already been submitted, and if so its job ID.</p>
 </dd>
-<dt class="field-odd">raises RuntimeError<span class="colon">:</span></dt>
-<dd class="field-odd"><p>If …</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a> | None]</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If …</p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
 </section>
@@ -176,7 +173,7 @@
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="../manager/index.html" class="btn btn-neutral float-left" title="molecular_simulation_tools.slurm_manager.manager" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../options/index.html" class="btn btn-neutral float-left" title="molecular_simulation_tools.slurm_manager.options" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="../../utils/index.html" class="btn btn-neutral float-right" title="molecular_simulation_tools.utils" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

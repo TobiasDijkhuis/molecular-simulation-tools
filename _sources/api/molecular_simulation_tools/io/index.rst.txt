@@ -14,11 +14,25 @@ Functions
 
 .. autoapisummary::
 
+   molecular_simulation_tools.io.get_number_of_structures_in_xyz
    molecular_simulation_tools.io.read
+   molecular_simulation_tools.io.read_multiple
+   molecular_simulation_tools.io.read_single
 
 
 Module Contents
 ---------------
+
+.. py:function:: get_number_of_structures_in_xyz(path: str | pathlib.Path) -> int
+
+   Get the number of structures in an ``.xyz`` file.
+
+   :param path: Path to xyz file.
+   :type path: str | Path
+
+   :returns: **num_structures** -- Number of structures in the file.
+   :rtype: int
+
 
 .. py:function:: read(path: str | pathlib.Path, index: int | str | slice = -1) -> ase.Atoms | list[ase.Atoms]
 
@@ -35,5 +49,39 @@ Module Contents
    :raises ImportError: If `path` ends with ``.h5``, but ``znh5md`` is not available.
    :raises NotImplementedError: When trying to read multiple images from an ``.inp`` file.
    :raises NotImplementedError: When `index` is not ``":"`` when trying to read a ``.con`` file.
+
+
+.. py:function:: read_multiple(path: str | pathlib.Path, index: int | str | slice = -1) -> list[ase.Atoms]
+
+   Read multiple images from a file.
+
+   Just a convenience function for type checkers. See :func:`read`.
+
+   :param path: Path to file.
+   :type path: str | Path
+   :param index: Index to read. Default = -1.
+   :type index: int | str | slice
+
+   :returns: Read images
+   :rtype: list[Atoms]
+
+   :raises ValueError: If `index` would cause a single image to be read.
+
+
+.. py:function:: read_single(path: str | pathlib.Path, index: int | str | slice = -1) -> ase.Atoms
+
+   Read a single image from a file.
+
+   Just a convenience function for type checkers. See :func:`read`.
+
+   :param path: Path to file.
+   :type path: str | Path
+   :param index: Index to read. Default = -1.
+   :type index: int | str | slice
+
+   :returns: Read image
+   :rtype: Atoms
+
+   :raises ValueError: If `index` would cause multiple images to be read.
 
 

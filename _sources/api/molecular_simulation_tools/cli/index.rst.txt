@@ -9,35 +9,28 @@ molecular_simulation_tools.cli
 
 
 
-Attributes
-----------
-
-.. autoapisummary::
-
-   molecular_simulation_tools.cli.app
-
-
 Functions
 ---------
 
 .. autoapisummary::
 
-   molecular_simulation_tools.cli.gui
-   molecular_simulation_tools.cli.null
+   molecular_simulation_tools.cli.get_argument_parser
+   molecular_simulation_tools.cli.main
 
 
 Module Contents
 ---------------
 
-.. py:function:: gui(path: Annotated[pathlib.Path, typer.Argument(help='Path to the structure.', exists=True, file_okay=True, dir_okay=False, readable=True)], block: Annotated[bool, typer.Option(help='Whether to block while the file is shown.')] = False) -> None
+.. py:function:: get_argument_parser() -> argparse.ArgumentParser
 
-   View a molecular geometry. Reads more filetypes than 'ase gui'.
+   Get the argument parser.
 
-
-.. py:function:: null() -> None
-
-   Do nothing.
+   :returns: **parser** -- Parser with all commands for mlt attached.
+   :rtype: argparse.ArgumentParser
 
 
-.. py:data:: app
+.. py:function:: main() -> None
+
+   Run the CLI.
+
 

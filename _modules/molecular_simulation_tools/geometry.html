@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>molecular_simulation_tools.geometry &mdash; molecular-simulation-tools  documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
@@ -73,32 +73,43 @@
            <div itemprop="articleBody">
              
   <h1>Source code for molecular_simulation_tools.geometry</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;Collection of geometry tools.&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""Collection of geometry tools."""</span>
 
-<span class="kn">import</span> <span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
-<span class="kn">from</span> <span class="nn">ase</span> <span class="kn">import</span> <span class="n">Atoms</span>
-<span class="kn">from</span> <span class="nn">ase.constraints.fix_atoms</span> <span class="kn">import</span> <span class="n">FixAtoms</span>
-<span class="kn">from</span> <span class="nn">ase.geometry</span> <span class="kn">import</span> <span class="n">find_mic</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">StrEnum</span><span class="p">,</span> <span class="n">auto</span><span class="p">,</span> <span class="n">unique</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">product</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">TypeAlias</span>
 
-<span class="kn">from</span> <span class="nn">molecular_simulation_tools.connectivity</span> <span class="kn">import</span> <span class="p">(</span>
-    <span class="n">complete_intact_molecules</span><span class="p">,</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.constraints.fix_atoms</span><span class="w"> </span><span class="kn">import</span> <span class="n">FixAtoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_mic</span><span class="p">,</span> <span class="n">get_angles</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.neighborlist</span><span class="w"> </span><span class="kn">import</span> <span class="n">NeighborList</span><span class="p">,</span> <span class="n">natural_cutoffs</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">molecular_simulation_tools.connectivity</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">identify_molecules</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span> <span class="nn">molecular_simulation_tools.utils</span> <span class="kn">import</span> <span class="p">(</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">molecular_simulation_tools.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">check_same_number_of_atoms</span><span class="p">,</span>
     <span class="n">combine_overlapping_sets</span><span class="p">,</span>
     <span class="n">correct_distance_for_pbc</span><span class="p">,</span>
     <span class="n">get_permutations_exchange_identical_atoms</span><span class="p">,</span>
+    <span class="n">unwrap_trajectory_from_displacement</span><span class="p">,</span>
 <span class="p">)</span>
+
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
 
 
 <div class="viewcode-block" id="get_constraint_outside_radius">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.get_constraint_outside_radius">[docs]</a>
-<span class="k">def</span> <span class="nf">get_constraint_outside_radius</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_constraint_outside_radius</span><span class="p">(</span>
     <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">center</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FixAtoms</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get a constraint that fixes atoms outside a certain radius.</span>
+<span class="w">    </span><span class="sd">"""Get a constraint that fixes atoms outside a certain radius.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -114,7 +125,7 @@
 <span class="sd">    FixAtoms</span>
 <span class="sd">        Constraint that fixes atoms outside radius `radius` from center `center`.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">_</span><span class="p">,</span> <span class="n">vlen</span> <span class="o">=</span> <span class="n">find_mic</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">positions</span> <span class="o">-</span> <span class="n">center</span><span class="p">,</span> <span class="n">cell</span><span class="o">=</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="p">,</span> <span class="n">pbc</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">FixAtoms</span><span class="p">(</span><span class="n">mask</span><span class="o">=</span><span class="n">vlen</span> <span class="o">&gt;</span> <span class="n">radius</span><span class="p">)</span></div>
 
@@ -122,10 +133,10 @@
 
 <div class="viewcode-block" id="get_atoms_indices_within_radius">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.get_atoms_indices_within_radius">[docs]</a>
-<span class="k">def</span> <span class="nf">get_atoms_indices_within_radius</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_atoms_indices_within_radius</span><span class="p">(</span>
     <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">center</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the indices of all atoms within `radius` of `center`.</span>
+<span class="w">    </span><span class="sd">"""Get the indices of all atoms within `radius` of `center`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -143,18 +154,108 @@
 <span class="sd">    relative_positions : np.ndarray</span>
 <span class="sd">        Relative positions of all atoms wrt `center`</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">relative_positions</span><span class="p">,</span> <span class="n">vlen</span> <span class="o">=</span> <span class="n">find_mic</span><span class="p">(</span>
-        <span class="n">atoms</span><span class="o">.</span><span class="n">positions</span> <span class="o">-</span> <span class="n">center</span><span class="p">,</span> <span class="n">cell</span><span class="o">=</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="p">,</span> <span class="n">pbc</span><span class="o">=</span><span class="kc">True</span>
+        <span class="n">atoms</span><span class="o">.</span><span class="n">positions</span> <span class="o">-</span> <span class="n">center</span><span class="p">,</span> <span class="n">cell</span><span class="o">=</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="p">,</span> <span class="n">pbc</span><span class="o">=</span><span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span>
     <span class="p">)</span>
     <span class="n">indices_within_radius</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">vlen</span> <span class="o">&lt;=</span> <span class="n">radius</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">indices_within_radius</span><span class="p">,</span> <span class="n">relative_positions</span></div>
 
 
 
+<div class="viewcode-block" id="get_periodic_images_within_radius">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.get_periodic_images_within_radius">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_periodic_images_within_radius</span><span class="p">(</span>
+    <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
+    <span class="n">center</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]]:</span>
+<span class="w">    </span><span class="sd">"""Return atom indices and periodic translation vectors inside a sphere.</span>
+
+<span class="sd">    Each returned pair ``(index, translation)`` identifies a particular</span>
+<span class="sd">    periodic image of an atom.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="n">distances</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">positions</span> <span class="o">-</span> <span class="n">center</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">distances</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">radius</span>
+        <span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nonzero</span><span class="p">(</span><span class="n">mask</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+        <span class="n">translations</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">indices</span><span class="p">,</span> <span class="n">translations</span>
+
+    <span class="n">cell</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">array</span>
+    <span class="n">pbc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span><span class="p">)</span>
+
+    <span class="c1"># Conservative number of cells to search in each direction.</span>
+    <span class="c1"># This is deliberately somewhat generous.</span>
+    <span class="n">lengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">cell</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">n_images</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">radius</span> <span class="o">/</span> <span class="n">lengths</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+
+    <span class="n">ranges</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="nb">range</span><span class="p">(</span><span class="o">-</span><span class="n">n_images</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">n_images</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">pbc</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">else</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+    <span class="p">]</span>
+
+    <span class="n">selected_indices</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">selected_translations</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">for</span> <span class="n">image</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="o">*</span><span class="n">ranges</span><span class="p">):</span>
+        <span class="n">image</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+
+        <span class="n">positions</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">positions</span> <span class="o">+</span> <span class="n">image</span> <span class="o">@</span> <span class="n">cell</span>
+        <span class="n">distances</span> <span class="o">=</span> <span class="n">positions</span> <span class="o">-</span> <span class="n">center</span>
+
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">distances</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">radius</span>
+
+        <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">nonzero</span><span class="p">(</span><span class="n">mask</span><span class="p">)[</span><span class="mi">0</span><span class="p">]:</span>
+            <span class="n">selected_indices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">index</span><span class="p">))</span>
+            <span class="n">selected_translations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">copy</span><span class="p">()))</span>
+
+    <span class="k">return</span> <span class="n">selected_indices</span><span class="p">,</span> <span class="n">selected_translations</span></div>
+
+
+
+<div class="viewcode-block" id="make_cutout">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.make_cutout">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">make_cutout</span><span class="p">(</span>
+    <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
+    <span class="n">selected</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+    <span class="n">positions</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">numbers</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="n">cell</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">array</span>
+
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">image</span> <span class="ow">in</span> <span class="n">selected</span><span class="p">:</span>
+        <span class="n">translation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">image</span><span class="p">)</span> <span class="o">@</span> <span class="n">cell</span>
+
+        <span class="n">positions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">positions</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">+</span> <span class="n">translation</span><span class="p">)</span>
+        <span class="n">numbers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">numbers</span><span class="p">[</span><span class="n">index</span><span class="p">])</span>
+
+    <span class="n">cutout</span> <span class="o">=</span> <span class="n">Atoms</span><span class="p">(</span>
+        <span class="n">numbers</span><span class="o">=</span><span class="n">numbers</span><span class="p">,</span>
+        <span class="n">positions</span><span class="o">=</span><span class="n">positions</span><span class="p">,</span>
+        <span class="n">pbc</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">cutout</span></div>
+
+
+
+<div class="viewcode-block" id="add_molecule_image">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.add_molecule_image">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">add_molecule_image</span><span class="p">(</span>
+    <span class="n">selected</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]],</span>
+    <span class="n">molecule</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>
+    <span class="n">image</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">molecule</span><span class="p">:</span>
+        <span class="n">selected</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="n">index</span><span class="p">,</span> <span class="n">image</span><span class="p">))</span></div>
+
+
+
 <div class="viewcode-block" id="cut_out_atoms_within_radius">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.cut_out_atoms_within_radius">[docs]</a>
-<span class="k">def</span> <span class="nf">cut_out_atoms_within_radius</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">cut_out_atoms_within_radius</span><span class="p">(</span>
     <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
     <span class="n">center</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
@@ -162,7 +263,7 @@
     <span class="n">allowed_molecules</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">cutoffs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Cut out atoms within a radius from some position.</span>
+<span class="w">    </span><span class="sd">"""Cut out atoms within a radius from some position.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -198,44 +299,69 @@
 <span class="sd">    RuntimeError</span>
 <span class="sd">        If a non-allowed molecule is within `radius` of `center`.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">if</span> <span class="p">(</span>
-        <span class="n">atoms</span><span class="o">.</span><span class="n">cell</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-        <span class="ow">and</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
-        <span class="ow">and</span> <span class="n">radius</span> <span class="o">&gt;=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">lengths</span><span class="p">())</span>
-    <span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Radius of </span><span class="si">{</span><span class="n">radius</span><span class="si">}</span><span class="s2"> Angstrom is too big for cell. Would include same atoms multiple times.&quot;</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+<span class="sd">    """</span>
+    <span class="c1"># if (</span>
+    <span class="c1">#     atoms.cell is not None</span>
+    <span class="c1">#     and not np.all(atoms.cell == 0)</span>
+    <span class="c1">#     and radius &gt;= 0.5 * np.min(atoms.cell.lengths())</span>
+    <span class="c1"># ):</span>
+    <span class="c1">#     msg = f"Radius of {radius} Angstrom is too big for cell. Would include same atoms multiple times."</span>
+    <span class="c1">#     raise ValueError(msg)</span>
 
-    <span class="n">indices_within_radius</span><span class="p">,</span> <span class="n">relative_positions</span> <span class="o">=</span> <span class="n">get_atoms_indices_within_radius</span><span class="p">(</span>
+    <span class="n">indices_within_radius</span><span class="p">,</span> <span class="n">images</span> <span class="o">=</span> <span class="n">get_periodic_images_within_radius</span><span class="p">(</span>
         <span class="n">atoms</span><span class="p">,</span> <span class="n">center</span><span class="p">,</span> <span class="n">radius</span>
     <span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">indices_within_radius</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;No atoms were found within radius </span><span class="si">{</span><span class="n">radius</span><span class="si">}</span><span class="s2"> Angstrom of center </span><span class="si">{</span><span class="n">center</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">indices_within_radius</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"No atoms were found within radius </span><span class="si">{</span><span class="n">radius</span><span class="si">}</span><span class="s2"> Angstrom of center </span><span class="si">{</span><span class="n">center</span><span class="si">}</span><span class="s2">"</span>
         <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">keep_molecules_intact</span><span class="p">:</span>
-        <span class="n">indices_within_radius</span> <span class="o">=</span> <span class="n">complete_intact_molecules</span><span class="p">(</span>
-            <span class="n">atoms</span><span class="p">,</span>
-            <span class="n">indices_within_radius</span><span class="p">,</span>
-            <span class="n">allowed_molecules</span><span class="o">=</span><span class="n">allowed_molecules</span><span class="p">,</span>
-            <span class="n">cutoffs</span><span class="o">=</span><span class="n">cutoffs</span><span class="p">,</span>
-        <span class="p">)</span>
+    <span class="n">molecules</span> <span class="o">=</span> <span class="n">identify_molecules</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">cutoffs</span><span class="o">=</span><span class="n">cutoffs</span><span class="p">)</span>
+    <span class="n">molecule_for_atom</span> <span class="o">=</span> <span class="n">get_molecule_idx_of_atom</span><span class="p">(</span><span class="n">molecules</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">atoms</span><span class="p">)))</span>
 
-    <span class="n">cutout_atoms</span> <span class="o">=</span> <span class="n">atoms</span><span class="p">[</span><span class="n">indices_within_radius</span><span class="p">]</span>
-    <span class="n">cutout_atoms</span><span class="o">.</span><span class="n">positions</span> <span class="o">=</span> <span class="n">relative_positions</span><span class="p">[</span><span class="n">indices_within_radius</span><span class="p">,</span> <span class="p">:]</span>
+    <span class="n">selected</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">translation</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">indices_within_radius</span><span class="p">,</span> <span class="n">images</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="c1"># Find molecule containing `index`</span>
+        <span class="n">molecule</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">molecules</span><span class="p">[</span><span class="n">molecule_for_atom</span><span class="p">[</span><span class="n">index</span><span class="p">]])</span>
 
-    <span class="n">cutout_atoms</span><span class="o">.</span><span class="n">pbc</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="n">cutout_atoms</span><span class="o">.</span><span class="n">cell</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">keep_molecules_intact</span><span class="p">:</span>
+            <span class="n">add_molecule_image</span><span class="p">(</span><span class="n">selected</span><span class="p">,</span> <span class="n">molecule</span><span class="p">,</span> <span class="n">translation</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">selected</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+                <span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">translation</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">translation</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">translation</span><span class="p">[</span><span class="mi">2</span><span class="p">])))</span>
+            <span class="p">)</span>
+    <span class="c1"># if keep_molecules_intact:</span>
+    <span class="c1">#     indices_within_radius = complete_intact_molecules(</span>
+    <span class="c1">#         atoms,</span>
+    <span class="c1">#         indices_within_radius,</span>
+    <span class="c1">#         allowed_molecules=allowed_molecules,</span>
+    <span class="c1">#         cutoffs=cutoffs,</span>
+    <span class="c1">#     )</span>
+
+    <span class="n">cutout_atoms</span> <span class="o">=</span> <span class="n">make_cutout</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">selected</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">cutout_atoms</span></div>
 
 
 
+<div class="viewcode-block" id="get_molecule_idx_of_atom">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.get_molecule_idx_of_atom">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_molecule_idx_of_atom</span><span class="p">(</span>
+    <span class="n">molecules</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">atom_indices</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+    <span class="n">molecule_for_atom</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">atom_idx</span> <span class="ow">in</span> <span class="n">atom_indices</span><span class="p">:</span>
+        <span class="n">in_molecule_idx</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">molecule</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">molecules</span><span class="p">)</span> <span class="k">if</span> <span class="n">atom_idx</span> <span class="ow">in</span> <span class="n">molecule</span>
+        <span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">molecule_for_atom</span><span class="p">[</span><span class="n">atom_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">in_molecule_idx</span>
+    <span class="k">return</span> <span class="n">molecule_for_atom</span></div>
+
+
+
 <div class="viewcode-block" id="cut_out_trajectory_within_radius">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.cut_out_trajectory_within_radius">[docs]</a>
-<span class="k">def</span> <span class="nf">cut_out_trajectory_within_radius</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">cut_out_trajectory_within_radius</span><span class="p">(</span>
     <span class="n">frames</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
     <span class="n">centers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">int</span><span class="p">,</span>
     <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
@@ -243,7 +369,7 @@
     <span class="n">allowed_molecules</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">cutoffs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Cut out atoms from a trajectory, keeping the same atoms in all frames.</span>
+<span class="w">    </span><span class="sd">"""Cut out atoms from a trajectory, keeping the same atoms in all frames.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -276,7 +402,7 @@
 <span class="sd">    ValueError</span>
 <span class="sd">        If the shape of `centers` is not correct.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">check_same_number_of_atoms</span><span class="p">(</span><span class="n">frames</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
@@ -290,27 +416,33 @@
             <span class="n">centers</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span>
     <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
         <span class="n">centers</span> <span class="o">=</span> <span class="p">[</span><span class="n">frame</span><span class="o">.</span><span class="n">positions</span><span class="p">[</span><span class="n">centers</span><span class="p">,</span> <span class="p">:]</span> <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">]</span>
-
-    <span class="n">all_indices</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">frame</span><span class="p">,</span> <span class="n">center</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">frames</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-        <span class="n">indices</span><span class="p">,</span> <span class="n">_relative_positions</span> <span class="o">=</span> <span class="n">get_atoms_indices_within_radius</span><span class="p">(</span>
-            <span class="n">frame</span><span class="p">,</span> <span class="n">center</span><span class="p">,</span> <span class="n">radius</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span>
+        <span class="n">centers</span> <span class="o">=</span> <span class="n">unwrap_trajectory_from_displacement</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">centers</span><span class="p">),</span> <span class="n">frames</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">cell</span>
         <span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">keep_molecules_intact</span><span class="p">:</span>
-            <span class="n">indices</span> <span class="o">=</span> <span class="n">complete_intact_molecules</span><span class="p">(</span>
-                <span class="n">frame</span><span class="p">,</span> <span class="n">indices</span><span class="p">,</span> <span class="n">allowed_molecules</span><span class="o">=</span><span class="n">allowed_molecules</span><span class="p">,</span> <span class="n">cutoffs</span><span class="o">=</span><span class="n">cutoffs</span>
-            <span class="p">)</span>
-        <span class="n">all_indices</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">indices</span><span class="p">)</span>
-    <span class="n">all_indices</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">all_indices</span><span class="p">)</span>  <span class="c1"># type: ignore[no-redef]</span>
+    <span class="n">selected</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">frame</span><span class="p">,</span> <span class="n">center</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">frames</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">indices</span><span class="p">,</span> <span class="n">images</span> <span class="o">=</span> <span class="n">get_periodic_images_within_radius</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">center</span><span class="p">,</span> <span class="n">radius</span><span class="p">)</span>
 
-    <span class="n">cutout_atoms</span> <span class="o">=</span> <span class="p">[</span><span class="n">frame</span><span class="p">[</span><span class="n">all_indices</span><span class="p">]</span> <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">]</span>
-    <span class="k">for</span> <span class="n">frame</span><span class="p">,</span> <span class="n">center</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">cutout_atoms</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-        <span class="n">_</span><span class="p">,</span> <span class="n">relative_positions</span> <span class="o">=</span> <span class="n">get_atoms_indices_within_radius</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">center</span><span class="p">,</span> <span class="n">radius</span><span class="p">)</span>
-        <span class="n">frame</span><span class="o">.</span><span class="n">positions</span> <span class="o">=</span> <span class="n">relative_positions</span>
-        <span class="n">frame</span><span class="o">.</span><span class="n">pbc</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="n">frame</span><span class="o">.</span><span class="n">cell</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">molecules</span> <span class="o">=</span> <span class="n">identify_molecules</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">cutoffs</span><span class="o">=</span><span class="n">cutoffs</span><span class="p">)</span>
+        <span class="n">molecule_for_atom</span> <span class="o">=</span> <span class="n">get_molecule_idx_of_atom</span><span class="p">(</span><span class="n">molecules</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">frame</span><span class="p">)))</span>
 
+        <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">translation</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">indices</span><span class="p">,</span> <span class="n">images</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="n">molecule</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">molecules</span><span class="p">[</span><span class="n">molecule_for_atom</span><span class="p">[</span><span class="n">index</span><span class="p">]])</span>
+
+            <span class="k">if</span> <span class="n">keep_molecules_intact</span><span class="p">:</span>
+                <span class="n">add_molecule_image</span><span class="p">(</span><span class="n">selected</span><span class="p">,</span> <span class="n">molecule</span><span class="p">,</span> <span class="n">translation</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">selected</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+                    <span class="p">(</span>
+                        <span class="n">index</span><span class="p">,</span>
+                        <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">translation</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">translation</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">translation</span><span class="p">[</span><span class="mi">2</span><span class="p">])),</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+
+    <span class="n">cutout_atoms</span> <span class="o">=</span> <span class="p">[</span><span class="n">make_cutout</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">selected</span><span class="p">)</span> <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">]</span>
     <span class="n">check_same_number_of_atoms</span><span class="p">(</span><span class="n">cutout_atoms</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">cutout_atoms</span></div>
@@ -319,10 +451,10 @@
 
 <div class="viewcode-block" id="construct_grid_in_cell">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.construct_grid_in_cell">[docs]</a>
-<span class="k">def</span> <span class="nf">construct_grid_in_cell</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">construct_grid_in_cell</span><span class="p">(</span>
     <span class="n">cell</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">ngrid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create a grid of points sampled equally in the cell.</span>
+<span class="w">    </span><span class="sd">"""Create a grid of points sampled equally in the cell.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -339,21 +471,21 @@
 <span class="sd">    Y : np.ndarray</span>
 <span class="sd">        Grid of y coordinates</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ngrid</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
         <span class="n">ngrid</span> <span class="o">=</span> <span class="p">(</span><span class="n">ngrid</span><span class="p">,</span> <span class="n">ngrid</span><span class="p">)</span>
 
     <span class="n">x</span> <span class="o">=</span> <span class="n">discretize_cell_length</span><span class="p">(</span><span class="n">cell</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">ngrid</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
     <span class="n">y</span> <span class="o">=</span> <span class="n">discretize_cell_length</span><span class="p">(</span><span class="n">cell</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">ngrid</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
-    <span class="n">X</span><span class="p">,</span> <span class="n">Y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">meshgrid</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">indexing</span><span class="o">=</span><span class="s2">&quot;ij&quot;</span><span class="p">)</span>  <span class="c1"># noqa: N806</span>
+    <span class="n">X</span><span class="p">,</span> <span class="n">Y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">meshgrid</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">indexing</span><span class="o">=</span><span class="s2">"ij"</span><span class="p">)</span>  <span class="c1"># noqa: N806</span>
     <span class="k">return</span> <span class="n">X</span><span class="p">,</span> <span class="n">Y</span></div>
 
 
 
 <div class="viewcode-block" id="discretize_cell_length">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.discretize_cell_length">[docs]</a>
-<span class="k">def</span> <span class="nf">discretize_cell_length</span><span class="p">(</span><span class="n">length</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span><span class="p">,</span> <span class="n">ngrid</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Discretize the length of a cell.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">discretize_cell_length</span><span class="p">(</span><span class="n">length</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span><span class="p">,</span> <span class="n">ngrid</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Discretize the length of a cell.</span>
 
 <span class="sd">    Places the points such that they are all equidistant, including the first and</span>
 <span class="sd">    last point, if you include periodic boundary conditions.</span>
@@ -370,7 +502,7 @@
 <span class="sd">    np.ndarray</span>
 <span class="sd">        array containing equidistant points along the length `length`.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">spacing</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">length</span><span class="p">)</span> <span class="o">/</span> <span class="n">ngrid</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">spacing</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">length</span> <span class="o">-</span> <span class="n">spacing</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">num</span><span class="o">=</span><span class="n">ngrid</span><span class="p">,</span> <span class="n">endpoint</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
 
@@ -378,13 +510,13 @@
 
 <div class="viewcode-block" id="get_two_dimensional_distances">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.get_two_dimensional_distances">[docs]</a>
-<span class="k">def</span> <span class="nf">get_two_dimensional_distances</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_two_dimensional_distances</span><span class="p">(</span>
     <span class="n">x</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">y</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">point_coordinates</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">box_size</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate the two-dimensional projected distance, including PBCs.</span>
+<span class="w">    </span><span class="sd">"""Calculate the two-dimensional projected distance, including PBCs.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -404,7 +536,7 @@
 <span class="sd">        Array with two-dimensional distances from ``(x, y)`` to the N points in</span>
 <span class="sd">        `point_coordinates`.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">point_coordinates</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">point_coordinates</span><span class="p">)</span>
     <span class="n">delta_x</span> <span class="o">=</span> <span class="n">point_coordinates</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span>
     <span class="n">delta_y</span> <span class="o">=</span> <span class="n">point_coordinates</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">y</span>
@@ -420,14 +552,14 @@
 
 <div class="viewcode-block" id="find_min_height_for_distance">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.find_min_height_for_distance">[docs]</a>
-<span class="k">def</span> <span class="nf">find_min_height_for_distance</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_min_height_for_distance</span><span class="p">(</span>
     <span class="n">x</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">y</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">point_coordinates</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">distance</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">box_size</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Find the minimum height for a point to be `distance` away from other points.</span>
+<span class="w">    </span><span class="sd">"""Find the minimum height for a point to be `distance` away from other points.</span>
 
 <span class="sd">    Calculate the minimum height ``z`` for a point ``(x, y)`` for it to be at least</span>
 <span class="sd">    `distance` away from all points in `point_coordinates`.</span>
@@ -458,7 +590,7 @@
 <span class="sd">        If no points within radius `distance` from ``(x, y)``</span>
 <span class="sd">        are found in `point_coordinates` (in a 2D projection).</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">two_dimensional_distances</span> <span class="o">=</span> <span class="n">get_two_dimensional_distances</span><span class="p">(</span>
         <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">point_coordinates</span><span class="p">,</span> <span class="n">box_size</span><span class="o">=</span><span class="n">box_size</span>
     <span class="p">)</span>
@@ -466,7 +598,7 @@
     <span class="n">in_cylinder</span> <span class="o">=</span> <span class="p">(</span><span class="n">distance</span> <span class="o">-</span> <span class="n">two_dimensional_distances</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mf">0.0</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">in_cylinder</span><span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;No points found within a radius of </span><span class="si">{</span><span class="n">distance</span><span class="si">}</span><span class="s2"> of (</span><span class="si">{</span><span class="n">x</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">y</span><span class="si">}</span><span class="s2">) in a 2D projection&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"No points found within a radius of </span><span class="si">{</span><span class="n">distance</span><span class="si">}</span><span class="s2"> of (</span><span class="si">{</span><span class="n">x</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">y</span><span class="si">}</span><span class="s2">) in a 2D projection"</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
     <span class="n">necessary_delta_z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span>
@@ -481,13 +613,73 @@
 
 <div class="viewcode-block" id="find_min_height_for_adsorbate_on_surface">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.find_min_height_for_adsorbate_on_surface">[docs]</a>
-<span class="k">def</span> <span class="nf">find_min_height_for_adsorbate_on_surface</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_min_height_for_adsorbate_on_surface</span><span class="p">(</span>
+    <span class="n">surface</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
+    <span class="n">adsorbate_origin</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">distance</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">adsorbate</span><span class="p">:</span> <span class="n">Atoms</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Find the minimum height to place an adsorbate at least `distance` away from surface atoms.</span>
+
+<span class="sd">    Calculate the minimum height for `adsorbate` for it to have all its</span>
+<span class="sd">    atoms at least `distance` away from the other atoms in `surface`.</span>
+
+<span class="sd">    The returned points correspond to placing the center-of-mass of `adsorbate`</span>
+<span class="sd">    at ``(x, y, z)``, such that the minimum distance to any atom in the surface is</span>
+<span class="sd">    `distance`.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    surface : Atoms</span>
+<span class="sd">        Surface</span>
+<span class="sd">    adsorbate_origin : np.ndarray</span>
+<span class="sd">        Origin of adsorbate</span>
+<span class="sd">    distance : float</span>
+<span class="sd">        Distance from all other atoms.</span>
+<span class="sd">    adsorbate : Atoms | None</span>
+<span class="sd">        Adsorbate. If None, create a dummy Atoms instance with one atom.</span>
+<span class="sd">        Default = None.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    max_height : float</span>
+<span class="sd">        Height to place adsorbate at for it to be `distance` from all atoms</span>
+<span class="sd">        in the surface.</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">adsorbate</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Dummy, single atom</span>
+        <span class="n">adsorbate</span> <span class="o">=</span> <span class="n">Atoms</span><span class="p">(</span><span class="s2">"H"</span><span class="p">,</span> <span class="n">positions</span><span class="o">=</span><span class="p">[[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]])</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">adsorbate</span> <span class="o">=</span> <span class="n">adsorbate</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">adsorbate</span><span class="o">.</span><span class="n">set_center_of_mass</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+
+    <span class="n">cell</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">surface</span><span class="o">.</span><span class="n">cell</span><span class="p">)</span> <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">surface</span><span class="o">.</span><span class="n">pbc</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">max_height</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">float_info</span><span class="o">.</span><span class="n">min</span>
+    <span class="k">for</span> <span class="n">atom_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">adsorbate</span><span class="p">)):</span>
+        <span class="n">pos</span> <span class="o">=</span> <span class="n">adsorbate</span><span class="o">.</span><span class="n">positions</span><span class="p">[</span><span class="n">atom_idx</span><span class="p">,</span> <span class="p">:]</span>
+
+        <span class="n">height</span> <span class="o">=</span> <span class="n">find_min_height_for_distance</span><span class="p">(</span>
+            <span class="n">pos</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">adsorbate_origin</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+            <span class="n">pos</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">adsorbate_origin</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+            <span class="n">surface</span><span class="o">.</span><span class="n">positions</span><span class="p">,</span>
+            <span class="n">distance</span><span class="p">,</span>
+            <span class="n">box_size</span><span class="o">=</span><span class="n">cell</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">max_height</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">max_height</span><span class="p">,</span> <span class="n">height</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">max_height</span></div>
+
+
+
+<div class="viewcode-block" id="find_min_height_for_adsorbate_on_surface_grid">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.find_min_height_for_adsorbate_on_surface_grid">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_min_height_for_adsorbate_on_surface_grid</span><span class="p">(</span>
     <span class="n">surface</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
     <span class="n">ngrid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
     <span class="n">distance</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">adsorbate</span><span class="p">:</span> <span class="n">Atoms</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Find the minimum height to place an adsorbate at least `distance` away from surface atoms.</span>
+<span class="w">    </span><span class="sd">"""Find the minimum height to place an adsorbate at least `distance` away from surface atoms.</span>
 
 <span class="sd">    Calculate the minimum height for `adsorbate` for it to have all its</span>
 <span class="sd">    atoms at least `distance` away from the other atoms in `surface`.</span>
@@ -517,37 +709,20 @@
 <span class="sd">    sample_heights : np.ndarray</span>
 <span class="sd">        height of the points corresponding to the points in `grid_x` and `grid_y.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">if</span> <span class="n">adsorbate</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="c1"># Dummy, single atom</span>
-        <span class="n">adsorbate</span> <span class="o">=</span> <span class="n">Atoms</span><span class="p">(</span><span class="s2">&quot;H&quot;</span><span class="p">,</span> <span class="p">[[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]])</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">adsorbate</span> <span class="o">=</span> <span class="n">adsorbate</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-        <span class="n">adsorbate</span><span class="o">.</span><span class="n">set_center_of_mass</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
-
-    <span class="n">n_atoms_in_adsorbate</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">adsorbate</span><span class="p">)</span>
-
+<span class="sd">    """</span>
     <span class="n">grid_x</span><span class="p">,</span> <span class="n">grid_y</span> <span class="o">=</span> <span class="n">construct_grid_in_cell</span><span class="p">(</span><span class="n">surface</span><span class="o">.</span><span class="n">get_cell</span><span class="p">(),</span> <span class="n">ngrid</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ngrid</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
         <span class="n">ngrid</span> <span class="o">=</span> <span class="p">(</span><span class="n">ngrid</span><span class="p">,</span> <span class="n">ngrid</span><span class="p">)</span>
 
     <span class="n">sample_heights</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">ngrid</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ngrid</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
-    <span class="n">cell</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">surface</span><span class="o">.</span><span class="n">get_cell</span><span class="p">())</span>
     <span class="k">for</span> <span class="n">i_x</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">ngrid</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
         <span class="k">for</span> <span class="n">i_y</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">ngrid</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
-            <span class="n">max_height</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">float_info</span><span class="o">.</span><span class="n">min</span>
-
-            <span class="k">for</span> <span class="n">atom_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_atoms_in_adsorbate</span><span class="p">):</span>
-                <span class="n">pos</span> <span class="o">=</span> <span class="n">adsorbate</span><span class="o">.</span><span class="n">positions</span><span class="p">[</span><span class="n">atom_idx</span><span class="p">,</span> <span class="p">:]</span>
-
-                <span class="n">height</span> <span class="o">=</span> <span class="n">find_min_height_for_distance</span><span class="p">(</span>
-                    <span class="n">pos</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">grid_x</span><span class="p">[</span><span class="n">i_x</span><span class="p">,</span> <span class="n">i_y</span><span class="p">],</span>
-                    <span class="n">pos</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">grid_y</span><span class="p">[</span><span class="n">i_x</span><span class="p">,</span> <span class="n">i_y</span><span class="p">],</span>
-                    <span class="n">surface</span><span class="o">.</span><span class="n">positions</span><span class="p">,</span>
-                    <span class="n">distance</span><span class="p">,</span>
-                    <span class="n">box_size</span><span class="o">=</span><span class="n">cell</span><span class="p">,</span>
-                <span class="p">)</span>
-                <span class="n">max_height</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">max_height</span><span class="p">,</span> <span class="n">height</span><span class="p">)</span>
+            <span class="n">max_height</span> <span class="o">=</span> <span class="n">find_min_height_for_adsorbate_on_surface</span><span class="p">(</span>
+                <span class="n">surface</span><span class="p">,</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span><span class="n">grid_x</span><span class="p">[</span><span class="n">i_x</span><span class="p">,</span> <span class="n">i_y</span><span class="p">],</span> <span class="n">grid_y</span><span class="p">[</span><span class="n">i_x</span><span class="p">,</span> <span class="n">i_y</span><span class="p">]]),</span>
+                <span class="n">distance</span><span class="p">,</span>
+                <span class="n">adsorbate</span><span class="o">=</span><span class="n">adsorbate</span><span class="p">,</span>
+            <span class="p">)</span>
             <span class="n">sample_heights</span><span class="p">[</span><span class="n">i_x</span><span class="p">,</span> <span class="n">i_y</span><span class="p">]</span> <span class="o">=</span> <span class="n">max_height</span>
     <span class="k">return</span> <span class="n">grid_x</span><span class="p">,</span> <span class="n">grid_y</span><span class="p">,</span> <span class="n">sample_heights</span></div>
 
@@ -555,14 +730,14 @@
 
 <div class="viewcode-block" id="calculate_rmsd">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.calculate_rmsd">[docs]</a>
-<span class="k">def</span> <span class="nf">calculate_rmsd</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">calculate_rmsd</span><span class="p">(</span>
     <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
     <span class="n">target</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
     <span class="n">indices</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">permute</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">return_permuted_target</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Atoms</span><span class="p">,</span> <span class="n">Atoms</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate the root-mean-squared-displacement (rmsd) between atoms `atoms` and `target`.</span>
+<span class="w">    </span><span class="sd">"""Calculate the root-mean-squared-displacement (rmsd) between atoms `atoms` and `target`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -594,15 +769,15 @@
 <span class="sd">        If the number of atoms, order of elements or cells are different between</span>
 <span class="sd">        `atoms` and `target`.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Number of atoms in atoms (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span><span class="si">}</span><span class="s2">) was not the same as the number of atoms in target (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="si">}</span><span class="s2">)&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Number of atoms in atoms (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span><span class="si">}</span><span class="s2">) was not the same as the number of atoms in target (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span> <span class="o">!=</span> <span class="n">target</span><span class="o">.</span><span class="n">cell</span><span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Cell of atoms (</span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="si">}</span><span class="s2">) is not the same as the cell of target (</span><span class="si">{</span><span class="n">target</span><span class="o">.</span><span class="n">cell</span><span class="si">}</span><span class="s2">)&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Cell of atoms (</span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="si">}</span><span class="s2">) is not the same as the cell of target (</span><span class="si">{</span><span class="n">target</span><span class="o">.</span><span class="n">cell</span><span class="si">}</span><span class="s2">)"</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">numbers</span> <span class="o">!=</span> <span class="n">target</span><span class="o">.</span><span class="n">numbers</span><span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;atoms does not have the same symbols (</span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">symbols</span><span class="si">}</span><span class="s2">) as target (</span><span class="si">{</span><span class="n">target</span><span class="o">.</span><span class="n">symbols</span><span class="si">}</span><span class="s2">)&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"atoms does not have the same symbols (</span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">symbols</span><span class="si">}</span><span class="s2">) as target (</span><span class="si">{</span><span class="n">target</span><span class="o">.</span><span class="n">symbols</span><span class="si">}</span><span class="s2">)"</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">indices</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -642,14 +817,14 @@
 
 <div class="viewcode-block" id="course_grain_binding_sites">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.course_grain_binding_sites">[docs]</a>
-<span class="k">def</span> <span class="nf">course_grain_binding_sites</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">course_grain_binding_sites</span><span class="p">(</span>
     <span class="n">sites</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
     <span class="n">indices</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">max_rmsd</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>
+    <span class="n">max_rmsd</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
     <span class="n">permute</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">top_down</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Course grain binding sites that are near to eachother.</span>
+<span class="w">    </span><span class="sd">"""Course grain binding sites that are near to eachother.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -677,7 +852,7 @@
 <span class="sd">        If `top_down` is True, but `indices` is not given, or is not a single</span>
 <span class="sd">        integer.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">top_down</span> <span class="ow">and</span> <span class="n">indices</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">indices</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">TypeError</span>
 
@@ -717,6 +892,219 @@
 
     <span class="n">binding_site_sets</span> <span class="o">=</span> <span class="n">combine_overlapping_sets</span><span class="p">(</span><span class="n">binding_site_sets</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">binding_site_sets</span></div>
+
+
+
+<span class="nd">@unique</span>
+<div class="viewcode-block" id="HydrogenBondingType">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">HydrogenBondingType</span><span class="p">(</span><span class="n">StrEnum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Hydrogen bonding types in water."""</span>
+
+<div class="viewcode-block" id="HydrogenBondingType.NONE">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.NONE">[docs]</a>
+    <span class="n">NONE</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.A">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.A">[docs]</a>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.AA">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.AA">[docs]</a>
+    <span class="n">AA</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.AAA">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.AAA">[docs]</a>
+    <span class="n">AAA</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.D">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.D">[docs]</a>
+    <span class="n">D</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.DA">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.DA">[docs]</a>
+    <span class="n">DA</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.DAA">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.DAA">[docs]</a>
+    <span class="n">DAA</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.DAAA">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.DAAA">[docs]</a>
+    <span class="n">DAAA</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.DD">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.DD">[docs]</a>
+    <span class="n">DD</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.DDA">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.DDA">[docs]</a>
+    <span class="n">DDA</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.DDAA">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.DDAA">[docs]</a>
+    <span class="n">DDAA</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.DDAAA">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.DDAAA">[docs]</a>
+    <span class="n">DDAAA</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.DDD">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.DDD">[docs]</a>
+    <span class="n">DDD</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.DDDA">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.DDDA">[docs]</a>
+    <span class="n">DDDA</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="HydrogenBondingType.DDDAA">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.DDDAA">[docs]</a>
+    <span class="n">DDDAA</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+
+    <span class="nd">@classmethod</span>
+<div class="viewcode-block" id="HydrogenBondingType.from_counts">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.HydrogenBondingType.from_counts">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_counts</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">donors</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">acceptors</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HydrogenBondingType</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Instantiate the HydrogenBondingType from the number of donors and acceptors.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        donors : int</span>
+<span class="sd">            The number of donors</span>
+<span class="sd">        acceptors : int</span>
+<span class="sd">            The number of acceptors.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        HydrogenBondingType</span>
+<span class="sd">            The type corresponding to the counts.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">donors</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">acceptors</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="s2">"NONE"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">donors</span> <span class="o">*</span> <span class="s2">"D"</span> <span class="o">+</span> <span class="n">acceptors</span> <span class="o">*</span> <span class="s2">"A"</span><span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="WaterHydrogenBondingNetwork">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.WaterHydrogenBondingNetwork">[docs]</a>
+<span class="n">WaterHydrogenBondingNetwork</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span></div>
+
+
+
+<div class="viewcode-block" id="get_hydrogen_bonding_network">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.get_hydrogen_bonding_network">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_hydrogen_bonding_network</span><span class="p">(</span>
+    <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
+    <span class="n">max_hydrogen_bond_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">3.0</span><span class="p">,</span>
+    <span class="n">max_hydrogen_bond_angle</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">20.0</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">WaterHydrogenBondingNetwork</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get the hydrogen bonding network of water.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    atoms : Atoms</span>
+<span class="sd">        Atoms to analyze</span>
+<span class="sd">    max_hydrogen_bond_length : float</span>
+<span class="sd">        Maximum length of a hydrogen bond. Default = 3.0 Angstrom.</span>
+<span class="sd">    max_hydrogen_bond_angle : float</span>
+<span class="sd">        Maximum angle between O----H-O. Default = 20.0 degrees.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    network : WaterHydrogenBondingNetwork</span>
+<span class="sd">        List of all hydrogen bonds in the geometry.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If a hydrogen atom is covalently bound to more than one oxygen atom, or none at all.</span>
+
+<span class="sd">    """</span>
+    <span class="n">cutoffs_hydrogen_bonds</span> <span class="o">=</span> <span class="n">natural_cutoffs</span><span class="p">(</span>
+        <span class="n">atoms</span><span class="p">,</span> <span class="n">H</span><span class="o">=</span><span class="n">max_hydrogen_bond_length</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span> <span class="n">O</span><span class="o">=</span><span class="n">max_hydrogen_bond_length</span> <span class="o">/</span> <span class="mf">2.0</span>
+    <span class="p">)</span>
+    <span class="n">nl_hydrogen_bonds</span> <span class="o">=</span> <span class="n">NeighborList</span><span class="p">(</span>
+        <span class="n">cutoffs_hydrogen_bonds</span><span class="p">,</span> <span class="n">self_interaction</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">bothways</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">skin</span><span class="o">=</span><span class="mf">0.0</span>
+    <span class="p">)</span>
+    <span class="n">nl_hydrogen_bonds</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span>
+    <span class="n">cm_hydrogen</span> <span class="o">=</span> <span class="n">nl_hydrogen_bonds</span><span class="o">.</span><span class="n">get_connectivity_matrix</span><span class="p">(</span><span class="n">sparse</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="n">cutoffs_covalent_bonds</span> <span class="o">=</span> <span class="n">natural_cutoffs</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">O</span><span class="o">=</span><span class="mf">0.9</span><span class="p">)</span>
+    <span class="n">nl_covalent_bonds</span> <span class="o">=</span> <span class="n">NeighborList</span><span class="p">(</span>
+        <span class="n">cutoffs_covalent_bonds</span><span class="p">,</span> <span class="n">self_interaction</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">bothways</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">skin</span><span class="o">=</span><span class="mf">0.0</span>
+    <span class="p">)</span>
+    <span class="n">nl_covalent_bonds</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span>
+    <span class="n">cm_covalent</span> <span class="o">=</span> <span class="n">nl_covalent_bonds</span><span class="o">.</span><span class="n">get_connectivity_matrix</span><span class="p">(</span><span class="n">sparse</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="n">cm_non_covalent_hydrogen</span> <span class="o">=</span> <span class="n">cm_hydrogen</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">cm_covalent</span>
+
+    <span class="n">symbols</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">symbols</span>
+    <span class="n">positions</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">positions</span>
+    <span class="n">network</span><span class="p">:</span> <span class="n">WaterHydrogenBondingNetwork</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">hydrogen_idx</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">symbols</span> <span class="o">==</span> <span class="s2">"H"</span><span class="p">):</span>
+        <span class="n">covalent_oxygen_indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span>
+            <span class="n">cm_covalent</span><span class="p">[:,</span> <span class="n">hydrogen_idx</span><span class="p">]</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">symbols</span> <span class="o">==</span> <span class="s2">"O"</span><span class="p">)</span>
+        <span class="p">)</span>
+
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">covalent_oxygen_indices</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Expected hydrogen to be bound to one oxygen, but got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">covalent_oxygen_indices</span><span class="p">)</span><span class="si">}</span><span class="s2"> oxygens"</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+        <span class="n">donor_idx</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">covalent_oxygen_indices</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+
+        <span class="n">acceptor_indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span>
+            <span class="n">cm_non_covalent_hydrogen</span><span class="p">[:,</span> <span class="n">hydrogen_idx</span><span class="p">]</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">symbols</span> <span class="o">==</span> <span class="s2">"O"</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">acceptor_idx</span> <span class="ow">in</span> <span class="n">acceptor_indices</span><span class="p">:</span>
+            <span class="n">angle</span> <span class="o">=</span> <span class="n">get_angles</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">positions</span><span class="p">[</span><span class="n">donor_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">-</span> <span class="n">positions</span><span class="p">[</span><span class="n">hydrogen_idx</span><span class="p">,</span> <span class="p">:]),</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">positions</span><span class="p">[</span><span class="n">acceptor_idx</span><span class="p">,</span> <span class="p">:]</span> <span class="o">-</span> <span class="n">positions</span><span class="p">[</span><span class="n">hydrogen_idx</span><span class="p">,</span> <span class="p">:]),</span>
+                <span class="n">cell</span><span class="o">=</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="p">,</span>
+                <span class="n">pbc</span><span class="o">=</span><span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span><span class="p">,</span>
+            <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">if</span> <span class="mi">180</span> <span class="o">-</span> <span class="n">angle</span> <span class="o">&lt;=</span> <span class="n">max_hydrogen_bond_angle</span><span class="p">:</span>
+                <span class="n">network</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">donor_idx</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">hydrogen_idx</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">acceptor_idx</span><span class="p">)))</span>
+
+    <span class="k">return</span> <span class="n">network</span></div>
+
+
+
+<div class="viewcode-block" id="get_hydrogen_bonding_type">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.get_hydrogen_bonding_type">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_hydrogen_bonding_type</span><span class="p">(</span>
+    <span class="n">atomic_indices_in_molecule</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">network</span><span class="p">:</span> <span class="n">WaterHydrogenBondingNetwork</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HydrogenBondingType</span><span class="p">:</span>
+    <span class="n">donors</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">hbond</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">hbond</span> <span class="ow">in</span> <span class="n">network</span><span class="p">)</span>
+    <span class="n">acceptors</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">hbond</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">hbond</span> <span class="ow">in</span> <span class="n">network</span><span class="p">)</span>
+
+    <span class="n">donor_count</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">donors</span><span class="p">[</span><span class="n">atom_idx</span><span class="p">]</span> <span class="k">for</span> <span class="n">atom_idx</span> <span class="ow">in</span> <span class="n">atomic_indices_in_molecule</span><span class="p">)</span>
+    <span class="n">acceptor_count</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">acceptors</span><span class="p">[</span><span class="n">atom_idx</span><span class="p">]</span> <span class="k">for</span> <span class="n">atom_idx</span> <span class="ow">in</span> <span class="n">atomic_indices_in_molecule</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">HydrogenBondingType</span><span class="o">.</span><span class="n">from_counts</span><span class="p">(</span><span class="n">donors</span><span class="o">=</span><span class="n">donor_count</span><span class="p">,</span> <span class="n">acceptors</span><span class="o">=</span><span class="n">acceptor_count</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="get_all_hydrogen_bonding_counts">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/geometry/index.html#molecular_simulation_tools.geometry.get_all_hydrogen_bonding_counts">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_all_hydrogen_bonding_counts</span><span class="p">(</span>
+    <span class="n">molecules</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Iterable</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span> <span class="n">network</span><span class="p">:</span> <span class="n">WaterHydrogenBondingNetwork</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Counter</span><span class="p">[</span><span class="n">HydrogenBondingType</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Get a summary of the number of each hydrogen bonding type.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    molecules : Iterable[Iterable[int]]</span>
+
+<span class="sd">    network : WaterHydrogenBondingNetwork</span>
+<span class="sd">        Network of hydrogen bonds.</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">Counter</span><span class="p">(</span>
+        <span class="n">get_hydrogen_bonding_type</span><span class="p">(</span><span class="n">molecule</span><span class="p">,</span> <span class="n">network</span><span class="p">)</span> <span class="k">for</span> <span class="n">molecule</span> <span class="ow">in</span> <span class="n">molecules</span>
+    <span class="p">)</span></div>
 
 </pre></div>
 

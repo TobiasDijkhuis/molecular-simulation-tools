@@ -7,7 +7,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>molecular_simulation_tools.orca &mdash; molecular-simulation-tools  documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -51,6 +51,7 @@
 <li class="toctree-l1 current"><a class="reference internal" href="../../index.html">API Reference</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="../index.html">molecular_simulation_tools</a><ul class="current">
 <li class="toctree-l3 current"><a class="reference internal" href="../index.html#submodules">Submodules</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="../benchmark/index.html">molecular_simulation_tools.benchmark</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../cli/index.html">molecular_simulation_tools.cli</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../connectivity/index.html">molecular_simulation_tools.connectivity</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../eon/index.html">molecular_simulation_tools.eon</a></li>
@@ -98,25 +99,12 @@
   <section id="module-molecular_simulation_tools.orca">
 <span id="molecular-simulation-tools-orca"></span><h1>molecular_simulation_tools.orca<a class="headerlink" href="#module-molecular_simulation_tools.orca" title="Link to this heading"></a></h1>
 <p>Some utilities to perform ORCA calculations.</p>
-<section id="attributes">
-<h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading"></a></h2>
-<table class="autosummary longtable docutils align-default">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.orca.XYZ_END_RE" title="molecular_simulation_tools.orca.XYZ_END_RE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">XYZ_END_RE</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.orca.XYZ_START_RE" title="molecular_simulation_tools.orca.XYZ_START_RE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">XYZ_START_RE</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-</tbody>
-</table>
-</section>
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading"></a></h2>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.orca.MDrestart" title="molecular_simulation_tools.orca.MDrestart"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MDrestart</span></code></a></p></td>
-<td><p></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.orca.MDRestart" title="molecular_simulation_tools.orca.MDRestart"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MDRestart</span></code></a></p></td>
+<td><p>Class to start and restart ORCA MD.</p></td>
 </tr>
 </tbody>
 </table>
@@ -125,14 +113,14 @@
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading"></a></h2>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.orca.get_calculator_from_orca_inp" title="molecular_simulation_tools.orca.get_calculator_from_orca_inp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_calculator_from_orca_inp</span></code></a>(→ ase.calculators.orca.ORCA)</p></td>
-<td><p>Create an ORCA instance from an <code class="docutils literal notranslate"><span class="pre">orca.inp</span></code> file.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.orca.get_calculator_from_orca_inp" title="molecular_simulation_tools.orca.get_calculator_from_orca_inp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_calculator_from_orca_inp</span></code></a>(path[, profile]) → ase.calculators.orca.ORCA</p></td>
+<td><p>Create an <a href="#id1"><span class="problematic" id="id2">:calc:`ase.calculators.orca.ORCA`</span></a> instance from an ORCA input file.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.orca.get_calculator_from_orca_out" title="molecular_simulation_tools.orca.get_calculator_from_orca_out"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_calculator_from_orca_out</span></code></a>(→ ase.calculators.orca.ORCA)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#molecular_simulation_tools.orca.get_calculator_from_orca_out" title="molecular_simulation_tools.orca.get_calculator_from_orca_out"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_calculator_from_orca_out</span></code></a>(path[, profile]) → ase.calculators.orca.ORCA</p></td>
 <td><p>Create an ORCA instance from an <code class="docutils literal notranslate"><span class="pre">orca.out</span></code> file.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.orca.read_orca_inp" title="molecular_simulation_tools.orca.read_orca_inp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_orca_inp</span></code></a>(→ ase.Atoms)</p></td>
-<td><p></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#molecular_simulation_tools.orca.read_orca_inp" title="molecular_simulation_tools.orca.read_orca_inp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_orca_inp</span></code></a>(path) → ase.Atoms</p></td>
+<td><p>Get the geometry from an ORCA input file.</p></td>
 </tr>
 </tbody>
 </table>
@@ -140,43 +128,76 @@
 <section id="module-contents">
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading"></a></h2>
 <dl class="py class">
-<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDrestart">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.orca.</span></span><span class="sig-name descname"><span class="pre">MDrestart</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dct</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#molecular_simulation_tools.orca.MDrestart.dict" title="molecular_simulation_tools.orca.MDrestart.dict"><span class="pre">dict</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">comment</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.14)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.14)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDrestart"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDrestart" title="Link to this definition"></a></dt>
-<dd><dl class="py method">
-<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDrestart.add_atoms">
-<span class="sig-name descname"><span class="pre">add_atoms</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">atoms</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ase.Atoms</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.14)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDrestart.add_atoms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDrestart.add_atoms" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDRestart">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.orca.</span></span><span class="sig-name descname"><span class="pre">MDRestart</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dct</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#molecular_simulation_tools.orca.MDRestart.dict" title="molecular_simulation_tools.orca.MDRestart.dict"><span class="pre">dict</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">comment</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDRestart"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDRestart" title="Link to this definition"></a></dt>
+<dd><p>Class to start and restart ORCA MD.</p>
+<p>Initialize the class.</p>
+<p>It is probably easier to use <a class="reference internal" href="#molecular_simulation_tools.orca.MDRestart.from_mdrestart" title="molecular_simulation_tools.orca.MDRestart.from_mdrestart"><code class="xref py py-meth docutils literal notranslate"><span class="pre">MDRestart.from_mdrestart()</span></code></a> or
+<a class="reference internal" href="#molecular_simulation_tools.orca.MDRestart.from_atoms" title="molecular_simulation_tools.orca.MDRestart.from_atoms"><code class="xref py py-meth docutils literal notranslate"><span class="pre">MDRestart.from_atoms()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>dct</strong> (<a class="reference internal" href="#molecular_simulation_tools.orca.MDRestart.dict" title="molecular_simulation_tools.orca.MDRestart.dict"><em>dict</em></a>) – Dictionary that contains information about the geometry and
+current state.</p></li>
+<li><p><strong>comment</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>) – Comment to put in the MDRestart file. Default = None.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDRestart.add_atoms">
+<span class="sig-name descname"><span class="pre">add_atoms</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">atoms</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ase.Atoms</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDRestart.add_atoms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDRestart.add_atoms" title="Link to this definition"></a></dt>
+<dd><p>Add more atoms to the end of the structure.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>atoms</strong> (<em>Atoms</em>) – Atoms to add.</p>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>Positions, velocities and forces are also added if present in <code class="docutils literal notranslate"><span class="pre">self.dict</span></code>.</p>
+</dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDrestart.from_atoms">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_atoms</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">atoms</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ase.Atoms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">current_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.14)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">current_time</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.14)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#molecular_simulation_tools.orca.MDrestart" title="molecular_simulation_tools.orca.MDrestart"><span class="pre">MDrestart</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDrestart.from_atoms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDrestart.from_atoms" title="Link to this definition"></a></dt>
-<dd><p>Create the MDrestart object from an Atoms instance.</p>
+<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDRestart.from_atoms">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_atoms</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">atoms</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ase.Atoms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">current_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">current_time</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#molecular_simulation_tools.orca.MDRestart" title="molecular_simulation_tools.orca.MDRestart"><span class="pre">MDRestart</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDRestart.from_atoms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDRestart.from_atoms" title="Link to this definition"></a></dt>
+<dd><p>Create the MDRestart object from an Atoms instance.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>atoms</strong> (<em>Atoms</em>) – Atoms instance</p></li>
-<li><p><strong>current_step</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.14)"><em>int</em></a>) – Step index. Default = 0</p></li>
-<li><p><strong>current_time</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.14)"><em>float</em></a>) – Current time. Default = 0.0</p></li>
+<li><p><strong>current_step</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Step index. Default = 0</p></li>
+<li><p><strong>current_time</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Current time. Default = 0.0</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>mdrestart</strong> – Initialized MDrestart object.</p>
+<dd class="field-even"><p><strong>mdrestart</strong> – Initialized MDRestart object.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="#molecular_simulation_tools.orca.MDrestart" title="molecular_simulation_tools.orca.MDrestart">MDrestart</a></p>
+<dd class="field-odd"><p><a class="reference internal" href="#molecular_simulation_tools.orca.MDRestart" title="molecular_simulation_tools.orca.MDRestart">MDRestart</a></p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDrestart.from_mdrestart">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_mdrestart</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.14)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.14)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#molecular_simulation_tools.orca.MDrestart" title="molecular_simulation_tools.orca.MDrestart"><span class="pre">MDrestart</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDrestart.from_mdrestart"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDrestart.from_mdrestart" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDRestart.from_mdrestart">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_mdrestart</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#molecular_simulation_tools.orca.MDRestart" title="molecular_simulation_tools.orca.MDRestart"><span class="pre">MDRestart</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDRestart.from_mdrestart"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDRestart.from_mdrestart" title="Link to this definition"></a></dt>
+<dd><p>Get the object from an mdrestart file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>filepath</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>Path</em>) – Path to the mdrestart file.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Instantiated <cite>MDRestart</cite>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#molecular_simulation_tools.orca.MDRestart" title="molecular_simulation_tools.orca.MDRestart">MDRestart</a></p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDrestart.get_atoms">
-<span class="sig-name descname"><span class="pre">get_atoms</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ase.Atoms</span></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDrestart.get_atoms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDrestart.get_atoms" title="Link to this definition"></a></dt>
-<dd><p>Get the Atoms object corresponding to the MDrestart.</p>
+<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDRestart.get_atoms">
+<span class="sig-name descname"><span class="pre">get_atoms</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ase.Atoms</span></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDRestart.get_atoms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDRestart.get_atoms" title="Link to this definition"></a></dt>
+<dd><p>Get the Atoms object corresponding to the MDRestart.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Atoms with the correct symbols, positions, and velocities.</p>
@@ -188,30 +209,36 @@
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDrestart.write">
-<span class="sig-name descname"><span class="pre">write</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.14)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.14)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.14)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDrestart.write"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDrestart.write" title="Link to this definition"></a></dt>
+<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDRestart.write">
+<span class="sig-name descname"><span class="pre">write</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDRestart.write"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDRestart.write" title="Link to this definition"></a></dt>
+<dd><p>Write the MDRestart to a file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>filepath</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>Path</em>) – Path to write to.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDRestart.comment">
+<span class="sig-name descname"><span class="pre">comment</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDRestart.comment"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDRestart.comment" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDrestart.comment">
-<span class="sig-name descname"><span class="pre">comment</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDrestart.comment"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDrestart.comment" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDrestart.dict">
-<span class="sig-name descname"><span class="pre">dict</span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDrestart.dict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDrestart.dict" title="Link to this definition"></a></dt>
+<dt class="sig sig-object py" id="molecular_simulation_tools.orca.MDRestart.dict">
+<span class="sig-name descname"><span class="pre">dict</span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#MDRestart.dict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.MDRestart.dict" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="molecular_simulation_tools.orca.get_calculator_from_orca_inp">
-<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.orca.</span></span><span class="sig-name descname"><span class="pre">get_calculator_from_orca_inp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.14)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.14)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">profile</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ase.calculators.orca.OrcaProfile</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.14)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ase.calculators.orca.ORCA</span></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#get_calculator_from_orca_inp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.get_calculator_from_orca_inp" title="Link to this definition"></a></dt>
-<dd><p>Create an ORCA instance from an <code class="docutils literal notranslate"><span class="pre">orca.inp</span></code> file.</p>
+<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.orca.</span></span><span class="sig-name descname"><span class="pre">get_calculator_from_orca_inp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">profile</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ase.calculators.orca.OrcaProfile</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ase.calculators.orca.ORCA</span></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#get_calculator_from_orca_inp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.get_calculator_from_orca_inp" title="Link to this definition"></a></dt>
+<dd><p>Create an <a href="#id3"><span class="problematic" id="id4">:calc:`ase.calculators.orca.ORCA`</span></a> instance from an ORCA input file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.14)"><em>str</em></a><em> | </em><em>Path</em>) – Path to <code class="docutils literal notranslate"><span class="pre">orca.inp</span></code> file.</p></li>
+<li><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>Path</em>) – Path to <code class="docutils literal notranslate"><span class="pre">orca.inp</span></code> file.</p></li>
 <li><p><strong>profile</strong> (<em>OrcaProfile</em><em> | </em><em>None</em>) – OrcaProfile with command to use. Default = None (infer from environment)</p></li>
 </ul>
 </dd>
@@ -227,12 +254,12 @@ charge, multiplicity, orcasimpleinput and orcablocks set.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="molecular_simulation_tools.orca.get_calculator_from_orca_out">
-<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.orca.</span></span><span class="sig-name descname"><span class="pre">get_calculator_from_orca_out</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.14)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.14)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">profile</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ase.calculators.orca.OrcaProfile</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.14)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ase.calculators.orca.ORCA</span></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#get_calculator_from_orca_out"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.get_calculator_from_orca_out" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.orca.</span></span><span class="sig-name descname"><span class="pre">get_calculator_from_orca_out</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">profile</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ase.calculators.orca.OrcaProfile</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ase.calculators.orca.ORCA</span></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#get_calculator_from_orca_out"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.get_calculator_from_orca_out" title="Link to this definition"></a></dt>
 <dd><p>Create an ORCA instance from an <code class="docutils literal notranslate"><span class="pre">orca.out</span></code> file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.14)"><em>str</em></a><em> | </em><em>Path</em>) – Path to <code class="docutils literal notranslate"><span class="pre">orca.out</span></code> file.</p></li>
+<li><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>Path</em>) – Path to <code class="docutils literal notranslate"><span class="pre">orca.out</span></code> file.</p></li>
 <li><p><strong>profile</strong> (<em>OrcaProfile</em><em> | </em><em>None</em>) – OrcaProfile with command to use. Default = None (infer from environment)</p></li>
 </ul>
 </dd>
@@ -244,25 +271,27 @@ charge, multiplicity, orcasimpleinput and orcablocks set.</p>
 <dd class="field-odd"><p>ORCA</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.14)"><strong>RuntimeError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">&quot;INPUT_FILE&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;****END</span> <span class="pre">OF</span> <span class="pre">INPUT****&quot;</span></code> are not found in <cite>path</cite>.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">&quot;INPUT_FILE&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;****END</span> <span class="pre">OF</span> <span class="pre">INPUT****&quot;</span></code> are not found in <cite>path</cite>.</p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="molecular_simulation_tools.orca.read_orca_inp">
-<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.orca.</span></span><span class="sig-name descname"><span class="pre">read_orca_inp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.14)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.14)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ase.Atoms</span></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#read_orca_inp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.read_orca_inp" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="molecular_simulation_tools.orca.XYZ_END_RE">
-<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.orca.</span></span><span class="sig-name descname"><span class="pre">XYZ_END_RE</span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#XYZ_END_RE"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.XYZ_END_RE" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="molecular_simulation_tools.orca.XYZ_START_RE">
-<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.orca.</span></span><span class="sig-name descname"><span class="pre">XYZ_START_RE</span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#XYZ_START_RE"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.XYZ_START_RE" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<span class="sig-prename descclassname"><span class="pre">molecular_simulation_tools.orca.</span></span><span class="sig-name descname"><span class="pre">read_orca_inp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ase.Atoms</span></span></span><a class="reference internal" href="../../../_modules/molecular_simulation_tools/orca.html#read_orca_inp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molecular_simulation_tools.orca.read_orca_inp" title="Link to this definition"></a></dt>
+<dd><p>Get the geometry from an ORCA input file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>Path</em>) – Path to the ORCA input</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>frame</strong> – Atoms instance.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Atoms</p>
+</dd>
+</dl>
+</dd></dl>
 
 </section>
 </section>

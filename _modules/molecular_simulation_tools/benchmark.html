@@ -1,0 +1,814 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>molecular_simulation_tools.benchmark &mdash; molecular-simulation-tools  documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            molecular-simulation-tools
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api/index.html">API Reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">molecular-simulation-tools</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">molecular_simulation_tools.benchmark</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for molecular_simulation_tools.benchmark</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""A collection of tools to benchmark different ways to calculate the energy."""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">multiprocessing</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">inspect</span><span class="w"> </span><span class="kn">import</span> <span class="n">cleandoc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">time</span><span class="w"> </span><span class="kn">import</span> <span class="n">perf_counter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mpl</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">yaml</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.calculators.calculator</span><span class="w"> </span><span class="kn">import</span> <span class="n">Calculator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.calculators.singlepoint</span><span class="w"> </span><span class="kn">import</span> <span class="n">SinglePointCalculator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.db.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">AtomsRow</span><span class="p">,</span> <span class="n">connect</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.db.sqlite</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLite3Database</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">ConfigDict</span><span class="p">,</span> <span class="n">field_validator</span><span class="p">,</span> <span class="n">model_validator</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">molecular_simulation_tools.plot</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">create_secondary_energy_axis</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">molecular_simulation_tools.slurm_manager.options</span><span class="w"> </span><span class="kn">import</span> <span class="n">SlurmOptions</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">molecular_simulation_tools.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">get_maximum_num_workers</span><span class="p">,</span>
+    <span class="n">is_valid_python_code</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_write_frames</span><span class="p">(</span><span class="n">db</span><span class="p">:</span> <span class="n">SQLite3Database</span><span class="p">,</span> <span class="n">frames</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">db</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">:</span>
+            <span class="n">db</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span> <span class="o">**</span><span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="benchmark">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.benchmark">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">benchmark</span><span class="p">(</span>
+    <span class="n">calc</span><span class="p">:</span> <span class="n">Calculator</span><span class="p">,</span>
+    <span class="n">frames</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">time</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Run the calculation of `frames` with `calc`.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    calc : Calculator</span>
+<span class="sd">        ASE Calculator that can calculate the energies.</span>
+<span class="sd">    frames : Iterable[Atoms]</span>
+<span class="sd">        List of frames to calculate</span>
+<span class="sd">    time : bool</span>
+<span class="sd">        Whether to time how long it takes to calculate each frame. Default = False.</span>
+<span class="sd">    verbose : bool</span>
+<span class="sd">        Whether to print some information during the calculations. Default = False.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    frames : list[Atoms]</span>
+<span class="sd">        List of frames with calculators set to</span>
+<span class="sd">        :class:`ase.calculators.singlepoint.SinglePointCalculator` instances</span>
+<span class="sd">        with energies set.</span>
+
+<span class="sd">    """</span>
+    <span class="n">frames</span> <span class="o">=</span> <span class="p">[</span><span class="n">frame</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">time</span><span class="p">:</span>
+        <span class="n">_warmup</span><span class="p">(</span><span class="n">calc</span><span class="p">,</span> <span class="n">frames</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">frame_idx</span><span class="p">,</span> <span class="n">frame</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">frames</span><span class="p">):</span>
+        <span class="n">frame</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">calc</span>
+        <span class="n">t</span> <span class="o">=</span> <span class="n">perf_counter</span><span class="p">()</span>
+        <span class="n">energy</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">get_potential_energy</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">time</span><span class="p">:</span>
+            <span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"time_s"</span><span class="p">]</span> <span class="o">=</span> <span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t</span>
+        <span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"structure_idx"</span><span class="p">]</span> <span class="o">=</span> <span class="n">frame_idx</span>
+        <span class="n">frame</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">SinglePointCalculator</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">energy</span><span class="o">=</span><span class="n">energy</span><span class="p">)</span>  <span class="c1"># , forces=forces)</span>
+        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">calc</span><span class="si">}</span><span class="s2">] Calculated frame </span><span class="si">{</span><span class="n">frame_idx</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">frames</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_is_database_path</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".db"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_warmup</span><span class="p">(</span><span class="n">calc</span><span class="p">:</span> <span class="n">Calculator</span><span class="p">,</span> <span class="n">frames</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Atoms</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">frames</span> <span class="o">=</span> <span class="p">[</span><span class="n">frame</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">:</span>
+        <span class="n">frame</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">calc</span>
+        <span class="n">frame</span><span class="o">.</span><span class="n">get_potential_energy</span><span class="p">()</span>
+        <span class="n">frame</span><span class="o">.</span><span class="n">get_forces</span><span class="p">()</span>
+
+
+<div class="viewcode-block" id="benchmark_and_write">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.benchmark_and_write">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">benchmark_and_write</span><span class="p">(</span>
+    <span class="n">calc</span><span class="p">:</span> <span class="n">Calculator</span><span class="p">,</span>
+    <span class="n">frames</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
+    <span class="n">method</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">db_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">time</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">is_reference</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Benchmark an :class:`ase.calculators.calculator.Calculator` and write the results.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    calc : Calculator</span>
+<span class="sd">        Calculator to run</span>
+<span class="sd">    frames : Iterable[Atoms]</span>
+<span class="sd">        Geometries to calculate</span>
+<span class="sd">    method : str</span>
+<span class="sd">        Method to call this benchmark item in the database.</span>
+<span class="sd">    db_path : str | Path</span>
+<span class="sd">        Path to the database file</span>
+<span class="sd">    time : bool</span>
+<span class="sd">        Whether to time how long the calculations take. Default = False.</span>
+<span class="sd">    verbose : bool</span>
+<span class="sd">        Whether to print some information while running the calculations.</span>
+<span class="sd">        Default = False.</span>
+<span class="sd">    is_reference : bool</span>
+<span class="sd">        Whether the outcomes of these calculations should be treated as reference values.</span>
+<span class="sd">        Default = False,</span>
+
+<span class="sd">    """</span>
+    <span class="n">_check_is_database_path</span><span class="p">(</span><span class="n">db_path</span><span class="p">)</span>
+
+    <span class="n">calculated_frames</span> <span class="o">=</span> <span class="n">benchmark</span><span class="p">(</span><span class="n">calc</span><span class="p">,</span> <span class="n">frames</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="n">time</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">)</span>
+    <span class="n">db</span> <span class="o">=</span> <span class="n">connect</span><span class="p">(</span><span class="n">db_path</span><span class="p">)</span>
+    <span class="n">_write_frames</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">calculated_frames</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">is_reference</span><span class="o">=</span><span class="n">is_reference</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="get_all_values">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.get_all_values">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_all_values</span><span class="p">(</span><span class="n">db</span><span class="p">:</span> <span class="n">SQLite3Database</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Get all values of `key` in the database.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    db : SQLite3Database</span>
+<span class="sd">        Database</span>
+<span class="sd">    key : str</span>
+<span class="sd">        Key to get values for</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    set[Any]</span>
+<span class="sd">        Set of all values of `key`.</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="p">{</span><span class="nb">getattr</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">db</span><span class="o">.</span><span class="n">select</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">row</span><span class="p">}</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_reference_method</span><span class="p">(</span><span class="n">db</span><span class="p">:</span> <span class="n">SQLite3Database</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get the reference method in a database.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    db : SQLite3Database</span>
+<span class="sd">        Database</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    str | None</span>
+<span class="sd">        String representing the reference method, or None if no rows marked with</span>
+<span class="sd">        ``is_reference=True`` were found.</span>
+
+<span class="sd">    """</span>
+    <span class="n">reference_row</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">is_reference</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">reference_row</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">reference_row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"method"</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="read_benchmark">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.read_benchmark">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_benchmark</span><span class="p">(</span><span class="n">db</span><span class="p">:</span> <span class="n">SQLite3Database</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">AtomsRow</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Read a benchmarks database, and get the rows per method.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    db : SQLite3Database</span>
+<span class="sd">        Database</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    benchmark_results : dict[str, Iterable[AtomsRow]]</span>
+<span class="sd">        A dictionary of keys the methods and values the rows of the database</span>
+<span class="sd">        corresponding to that method.</span>
+
+<span class="sd">    """</span>
+    <span class="n">methods</span> <span class="o">=</span> <span class="n">get_all_values</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="s2">"method"</span><span class="p">)</span>
+
+    <span class="n">benchmark_results</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">AtomsRow</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">method</span> <span class="ow">in</span> <span class="n">methods</span><span class="p">:</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">sort</span><span class="o">=</span><span class="s2">"structure_idx"</span><span class="p">)</span>
+        <span class="n">benchmark_results</span><span class="p">[</span><span class="n">method</span><span class="p">]</span> <span class="o">=</span> <span class="n">rows</span>
+    <span class="k">return</span> <span class="n">benchmark_results</span></div>
+
+
+
+<div class="viewcode-block" id="get_energies_by_method">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.get_energies_by_method">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_energies_by_method</span><span class="p">(</span><span class="n">db</span><span class="p">:</span> <span class="n">SQLite3Database</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Get the energies per method in a benchmarks database.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    db : SQLite3Database</span>
+<span class="sd">        Database</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    energies : dict[str, np.ndarray]</span>
+<span class="sd">        The energies of the structures per method.</span>
+
+<span class="sd">    """</span>
+    <span class="n">benchmark_results</span> <span class="o">=</span> <span class="n">read_benchmark</span><span class="p">(</span><span class="n">db</span><span class="p">)</span>
+    <span class="n">energies</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">method</span><span class="p">,</span> <span class="n">results</span> <span class="ow">in</span> <span class="n">benchmark_results</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">energies</span><span class="p">[</span><span class="n">method</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"energy"</span><span class="p">)</span> <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">results</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">energies</span></div>
+
+
+
+<div class="viewcode-block" id="plot_energies">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.plot_energies">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">plot_energies</span><span class="p">(</span><span class="n">db</span><span class="p">:</span> <span class="n">SQLite3Database</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Plot the energies per method in a database.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    db : SQLite3Database</span>
+<span class="sd">        Database</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Only plots the energies where energies are non-zero.</span>
+<span class="sd">    Makes the method marked with `is_reference=True` black and its linewidth</span>
+<span class="sd">        twice as thick.</span>
+
+<span class="sd">    """</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">()</span>
+    <span class="n">energies</span> <span class="o">=</span> <span class="n">get_energies_by_method</span><span class="p">(</span><span class="n">db</span><span class="p">)</span>
+    <span class="n">reference_method</span> <span class="o">=</span> <span class="n">_get_reference_method</span><span class="p">(</span><span class="n">db</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">method</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">energies</span><span class="o">.</span><span class="n">keys</span><span class="p">()):</span>
+        <span class="n">energies_method</span> <span class="o">=</span> <span class="n">energies</span><span class="p">[</span><span class="n">method</span><span class="p">]</span>
+        <span class="n">filtered_indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">energies_method</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">)</span>
+        <span class="n">energies_filtered</span> <span class="o">=</span> <span class="n">energies_method</span><span class="p">[</span><span class="n">filtered_indices</span><span class="p">]</span>
+        <span class="n">plot_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="n">method</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="n">reference_method</span><span class="p">:</span>
+            <span class="n">plot_kwargs</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s2">"c"</span><span class="p">:</span> <span class="s2">"k"</span><span class="p">,</span> <span class="s2">"lw"</span><span class="p">:</span> <span class="n">mpl</span><span class="o">.</span><span class="n">rcParams</span><span class="p">[</span><span class="s2">"lines.linewidth"</span><span class="p">]</span> <span class="o">*</span> <span class="mi">2</span><span class="p">})</span>
+        <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
+            <span class="n">filtered_indices</span><span class="p">,</span>
+            <span class="n">energies_filtered</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">energies_filtered</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">plot_kwargs</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">"Energy (eV)"</span><span class="p">)</span>
+    <span class="n">create_secondary_energy_axis</span><span class="p">(</span><span class="n">plt</span><span class="o">.</span><span class="n">gca</span><span class="p">(),</span> <span class="n">axis</span><span class="o">=</span><span class="s2">"y"</span><span class="p">)</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span></div>
+
+
+
+<div class="viewcode-block" id="BENCHMARK_FILE_TEMPLATE">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BENCHMARK_FILE_TEMPLATE">[docs]</a>
+<span class="n">BENCHMARK_FILE_TEMPLATE</span> <span class="o">=</span> <span class="s2">"""import sys</span>
+
+<span class="s2">from ase.io import read</span>
+<span class="s2">from molecular_simulation_tools.benchmark import benchmark_and_write</span>
+
+<span class="si">{imports}</span>
+
+<span class="s2">if __name__ == "__main__":</span>
+<span class="s2">    inp, out = sys.argv[1], sys.argv[2]</span>
+<span class="s2">    frames = read(inp, index=":")</span>
+<span class="s2">    </span><span class="si">{frame_preprocessing}</span>
+
+<span class="s2">    </span><span class="si">{calculator_definition}</span>
+
+<span class="s2">    benchmark_and_write(calc, frames, "</span><span class="si">{method_identifier}</span><span class="s2">", out, time=</span><span class="si">{time}</span><span class="s2">, verbose=</span><span class="si">{verbose}</span><span class="s2">, is_reference=</span><span class="si">{is_reference}</span><span class="s2">)</span>
+<span class="s2">"""</span></div>
+
+
+
+<div class="viewcode-block" id="BenchmarkItem">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">BenchmarkItem</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Configuration for a benchmark item."""</span>
+
+<div class="viewcode-block" id="BenchmarkItem.imports">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.imports">[docs]</a>
+    <span class="n">imports</span><span class="p">:</span> <span class="nb">str</span></div>
+
+<div class="viewcode-block" id="BenchmarkItem.calculator_definition">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.calculator_definition">[docs]</a>
+    <span class="n">calculator_definition</span><span class="p">:</span> <span class="nb">str</span></div>
+
+<div class="viewcode-block" id="BenchmarkItem.method">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.method">[docs]</a>
+    <span class="n">method</span><span class="p">:</span> <span class="nb">str</span></div>
+
+<div class="viewcode-block" id="BenchmarkItem.environment">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.environment">[docs]</a>
+    <span class="n">environment</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+<div class="viewcode-block" id="BenchmarkItem.frame_preprocessing">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.frame_preprocessing">[docs]</a>
+    <span class="n">frame_preprocessing</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span></div>
+
+<div class="viewcode-block" id="BenchmarkItem.run_file">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.run_file">[docs]</a>
+    <span class="n">run_file</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span></div>
+
+<div class="viewcode-block" id="BenchmarkItem.is_reference">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.is_reference">[docs]</a>
+    <span class="n">is_reference</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span></div>
+
+<div class="viewcode-block" id="BenchmarkItem.slurm">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.slurm">[docs]</a>
+    <span class="n">slurm</span><span class="p">:</span> <span class="n">SlurmOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="BenchmarkItem.model_config">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.model_config">[docs]</a>
+    <span class="n">model_config</span> <span class="o">=</span> <span class="n">ConfigDict</span><span class="p">(</span><span class="n">extra</span><span class="o">=</span><span class="s2">"forbid"</span><span class="p">,</span> <span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+    <span class="nd">@property</span>
+<div class="viewcode-block" id="BenchmarkItem.db_path">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.db_path">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">db_path</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The path to the database for this item."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">method</span> <span class="o">+</span> <span class="s2">".db"</span></div>
+
+
+    <span class="nd">@model_validator</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"before"</span><span class="p">)</span>
+    <span class="nd">@classmethod</span>
+<div class="viewcode-block" id="BenchmarkItem.set_run_file">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.set_run_file">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_run_file</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Set the run_file, if not explicitly set upon instantiation.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        data : Any</span>
+<span class="sd">            Not fully instantiated `BenchmarkItem`.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        data : Any</span>
+<span class="sd">           Same as input `data`, but with the ``run_file`` set according</span>
+<span class="sd">           to the name of the `method` field.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"run_file"</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"method"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">data</span><span class="p">,</span> <span class="s2">"run_file"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"run_</span><span class="si">{</span><span class="n">data</span><span class="p">[</span><span class="s1">'method'</span><span class="p">]</span><span class="si">}</span><span class="s2">.py"</span><span class="p">}</span>
+        <span class="k">return</span> <span class="n">data</span></div>
+
+
+    <span class="nd">@field_validator</span><span class="p">(</span><span class="s2">"calculator_definition"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"after"</span><span class="p">)</span>
+    <span class="nd">@classmethod</span>
+<div class="viewcode-block" id="BenchmarkItem.check_calculator_definition">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.check_calculator_definition">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_calculator_definition</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">v</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Validate that the calculator is properly assigned.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        v : str</span>
+<span class="sd">            Calculator definition</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        v : str</span>
+<span class="sd">            Unchanged if valid.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If ``calc`` is never assigned in `v`.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="s2">"calc="</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">v</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="s2">""</span><span class="p">):</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"'calc' variable is never assigned in `calculator_definition`."</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">v</span></div>
+
+
+    <span class="nd">@field_validator</span><span class="p">(</span><span class="s2">"calculator_definition"</span><span class="p">,</span> <span class="s2">"imports"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"after"</span><span class="p">)</span>
+    <span class="nd">@classmethod</span>
+<div class="viewcode-block" id="BenchmarkItem.dedent_code">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkItem.dedent_code">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">dedent_code</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">v</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">cleandoc</span><span class="p">(</span><span class="n">v</span><span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="BenchmarkConfig">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkConfig">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">BenchmarkConfig</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Configuration for a benchmark."""</span>
+
+<div class="viewcode-block" id="BenchmarkConfig.items">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkConfig.items">[docs]</a>
+    <span class="n">items</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">BenchmarkItem</span><span class="p">]</span></div>
+
+<div class="viewcode-block" id="BenchmarkConfig.time">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkConfig.time">[docs]</a>
+    <span class="n">time</span><span class="p">:</span> <span class="nb">bool</span></div>
+
+<div class="viewcode-block" id="BenchmarkConfig.structures_path">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkConfig.structures_path">[docs]</a>
+    <span class="n">structures_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span></div>
+
+<div class="viewcode-block" id="BenchmarkConfig.db_path">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkConfig.db_path">[docs]</a>
+    <span class="n">db_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span></div>
+
+
+<div class="viewcode-block" id="BenchmarkConfig.model_config">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkConfig.model_config">[docs]</a>
+    <span class="n">model_config</span> <span class="o">=</span> <span class="n">ConfigDict</span><span class="p">(</span><span class="n">extra</span><span class="o">=</span><span class="s2">"forbid"</span><span class="p">,</span> <span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+    <span class="nd">@field_validator</span><span class="p">(</span><span class="s2">"items"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"after"</span><span class="p">)</span>
+    <span class="nd">@classmethod</span>
+<div class="viewcode-block" id="BenchmarkConfig.ensure_items_unique">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkConfig.ensure_items_unique">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">ensure_items_unique</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">v</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">BenchmarkItem</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">BenchmarkItem</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Ensure that all items have unique `method` and `run_file`.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        v : list[BenchmarkItem]</span>
+<span class="sd">            The items to run in the benchmark</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        v : list[BenchmarkItem]</span>
+<span class="sd">            The items, unchanged</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If not all the `method` are unique, or not all `run_file` attributes</span>
+<span class="sd">            are unique.</span>
+
+<span class="sd">        """</span>
+        <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="o">.</span><span class="n">method</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">v</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">methods</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">methods</span><span class="p">):</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Not all methods are unique. Methods:</span><span class="se">\n</span><span class="si">{</span><span class="n">methods</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+        <span class="n">run_files</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">run_file</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">v</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">run_files</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">run_files</span><span class="p">):</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Not all run_files are unique. run_files:</span><span class="se">\n</span><span class="si">{</span><span class="n">run_files</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">v</span></div>
+
+
+    <span class="nd">@field_validator</span><span class="p">(</span><span class="s2">"items"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"after"</span><span class="p">)</span>
+    <span class="nd">@classmethod</span>
+<div class="viewcode-block" id="BenchmarkConfig.ensure_only_one_reference">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkConfig.ensure_only_one_reference">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">ensure_only_one_reference</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">v</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">BenchmarkItem</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">BenchmarkItem</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Ensure that only one item is marked as `is_reference=True`.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        v : list[BenchmarkItem]</span>
+<span class="sd">            The items to run in the benchmark</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        v : list[BenchmarkItem]</span>
+<span class="sd">            The items, unchanged</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If multiple items are marked with `is_reference=True`.</span>
+
+<span class="sd">        """</span>
+        <span class="n">references</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">v</span> <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">is_reference</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">references</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">v</span>
+
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Multiple items with `is_reference=True` found. Items:</span><span class="se">\n</span><span class="si">{</span><span class="n">references</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
+
+
+    <span class="nd">@classmethod</span>
+<div class="viewcode-block" id="BenchmarkConfig.from_yaml">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.BenchmarkConfig.from_yaml">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_yaml</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"BenchmarkConfig"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Create the BenchmarkConfig from a file.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        path : str | Path</span>
+<span class="sd">            Path to the YAML file.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        BenchmarkConfig</span>
+<span class="sd">            The instantiated BenchmarkConfig</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()))</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="PYTHON_INDENT_STRING">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.PYTHON_INDENT_STRING">[docs]</a>
+<span class="n">PYTHON_INDENT_STRING</span> <span class="o">=</span> <span class="s2">"    "</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_indent_multiline</span><span class="p">(</span><span class="n">string</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">indent_level</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">indent_string</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">PYTHON_INDENT_STRING</span> <span class="o">*</span> <span class="n">indent_level</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">indent_string</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">string</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">))</span>
+
+
+<div class="viewcode-block" id="get_benchmark_string">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.get_benchmark_string">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_benchmark_string</span><span class="p">(</span>
+    <span class="n">item</span><span class="p">:</span> <span class="n">BenchmarkItem</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get a string that, when put in a file and ran, will run the item.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    item : BenchmarkItem</span>
+<span class="sd">        Item to run</span>
+<span class="sd">    time : bool</span>
+<span class="sd">        Whether to time the benchmark. Default = False.</span>
+<span class="sd">    verbose : bool</span>
+<span class="sd">        Whether to print some information during the item run. Default = False.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    str</span>
+<span class="sd">        The formatted python code.</span>
+
+<span class="sd">    """</span>
+    <span class="n">dct</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"imports"</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">imports</span><span class="p">,</span>
+        <span class="s2">"calculator_definition"</span><span class="p">:</span> <span class="n">_indent_multiline</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">calculator_definition</span><span class="p">),</span>
+        <span class="s2">"method_identifier"</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">method</span><span class="p">,</span>
+        <span class="s2">"time"</span><span class="p">:</span> <span class="n">time</span><span class="p">,</span>
+        <span class="s2">"verbose"</span><span class="p">:</span> <span class="n">verbose</span><span class="p">,</span>
+        <span class="s2">"frame_preprocessing"</span><span class="p">:</span> <span class="n">_indent_multiline</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">frame_preprocessing</span><span class="p">),</span>
+        <span class="s2">"is_reference"</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">is_reference</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="n">BENCHMARK_FILE_TEMPLATE</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="o">**</span><span class="n">dct</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="create_item_run_file">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.create_item_run_file">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_item_run_file</span><span class="p">(</span>
+    <span class="n">item</span><span class="p">:</span> <span class="n">BenchmarkItem</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">time</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Create a file that will run a specific BenchmarkItem when run.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    item : BenchmarkItem</span>
+<span class="sd">        Specific item to run in the file</span>
+<span class="sd">    time : bool</span>
+<span class="sd">        Whether to time how long it took to run. Default = False.</span>
+<span class="sd">    verbose : bool</span>
+<span class="sd">        Whether to print some information during the run. Default = False.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the generated python code would result in a SyntaxError.</span>
+
+<span class="sd">    """</span>
+    <span class="n">file_contents</span> <span class="o">=</span> <span class="n">get_benchmark_string</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="n">time</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_valid_python_code</span><span class="p">(</span><span class="n">file_contents</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Item with method </span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">method</span><span class="si">}</span><span class="s2"> would generate invalid python in its run_file. run_file:</span><span class="se">\n</span><span class="si">{</span><span class="n">file_contents</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">Path</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">run_file</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">file_contents</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="merge_databases">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.merge_databases">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">merge_databases</span><span class="p">(</span>
+    <span class="n">merged_database_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">databases</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Merge databases together into one database.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    merged_database_path : str | Path</span>
+<span class="sd">        Merged database</span>
+<span class="sd">    databases : Iterable[str | Path]</span>
+<span class="sd">        List of databases to be merged.</span>
+
+<span class="sd">    """</span>
+    <span class="k">with</span> <span class="n">connect</span><span class="p">(</span><span class="n">merged_database_path</span><span class="p">)</span> <span class="k">as</span> <span class="n">out</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">databases</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">connect</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">select</span><span class="p">():</span>
+                <span class="n">out</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">key_value_pairs</span><span class="o">=</span><span class="n">row</span><span class="o">.</span><span class="n">key_value_pairs</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">row</span><span class="o">.</span><span class="n">data</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="setup_benchmark">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.setup_benchmark">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">setup_benchmark</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="n">BenchmarkConfig</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write all run_files for the benchmark.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    config : BenchmarkConfig</span>
+<span class="sd">        Configuration of the benchmark</span>
+<span class="sd">    verbose : bool</span>
+<span class="sd">        Whether to print some information during the run. Default = False.</span>
+
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">config</span><span class="o">.</span><span class="n">items</span><span class="p">:</span>
+        <span class="n">create_item_run_file</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">time</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_cmd</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="n">BenchmarkItem</span><span class="p">,</span> <span class="n">structures_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Get the command to run to run a specific item in the benchmark.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    item : BenchmarkItem</span>
+<span class="sd">        Item to run</span>
+<span class="sd">    structures_path : str | Path</span>
+<span class="sd">        Path to the structures to run in benchmark.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list[str]</span>
+<span class="sd">        Command to run.</span>
+
+<span class="sd">    """</span>
+    <span class="n">cmd</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"python3"</span><span class="p">,</span> <span class="n">item</span><span class="o">.</span><span class="n">run_file</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">structures_path</span><span class="p">),</span> <span class="n">item</span><span class="o">.</span><span class="n">db_path</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">environment</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">cmd</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"conda"</span><span class="p">,</span> <span class="s2">"run"</span><span class="p">,</span> <span class="s2">"-n"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">environment</span><span class="p">),</span> <span class="o">*</span><span class="n">cmd</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">cmd</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_run_item</span><span class="p">(</span>
+    <span class="n">item</span><span class="p">:</span> <span class="n">BenchmarkItem</span><span class="p">,</span> <span class="n">structures_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">CompletedProcess</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+        <span class="n">_get_cmd</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">structures_path</span><span class="p">),</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Method </span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">method</span><span class="si">}</span><span class="s2"> failed to run. stderr:</span><span class="se">\n</span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stderr</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_benchmark_item_error_handler</span><span class="p">(</span><span class="n">error</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="run_benchmark">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/benchmark/index.html#molecular_simulation_tools.benchmark.run_benchmark">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_benchmark</span><span class="p">(</span>
+    <span class="n">config</span><span class="p">:</span> <span class="n">BenchmarkConfig</span><span class="p">,</span> <span class="n">max_workers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run a benchmark, and merge the databases of each item.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    config : BenchmarkConfig</span>
+<span class="sd">        Configuration of the benchmark.</span>
+<span class="sd">    max_workers : int</span>
+<span class="sd">        Maximum number of workers in the job.</span>
+<span class="sd">        If -1, uses all available cores on the system. Default = -1.</span>
+<span class="sd">    verbose : bool</span>
+<span class="sd">        Whether to print some information while running the jobs. Default = False.</span>
+
+<span class="sd">    """</span>
+    <span class="n">max_workers</span> <span class="o">=</span> <span class="n">get_maximum_num_workers</span><span class="p">(</span><span class="n">max_workers</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">multiprocessing</span><span class="o">.</span><span class="n">Pool</span><span class="p">(</span><span class="n">processes</span><span class="o">=</span><span class="n">max_workers</span><span class="p">)</span> <span class="k">as</span> <span class="n">pool</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">config</span><span class="o">.</span><span class="n">items</span><span class="p">:</span>
+            <span class="n">pool</span><span class="o">.</span><span class="n">apply_async</span><span class="p">(</span>
+                <span class="n">_run_item</span><span class="p">,</span>
+                <span class="n">args</span><span class="o">=</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">structures_path</span><span class="p">),</span>
+                <span class="n">error_callback</span><span class="o">=</span><span class="n">_benchmark_item_error_handler</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="n">pool</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+        <span class="n">pool</span><span class="o">.</span><span class="n">join</span><span class="p">()</span>
+    <span class="n">merge_databases</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">db_path</span><span class="p">,</span> <span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">db_path</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">config</span><span class="o">.</span><span class="n">items</span><span class="p">))</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Tobias Dijkhuis.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>molecular_simulation_tools.slurm_manager.job &mdash; molecular-simulation-tools  documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -74,53 +74,79 @@
            <div itemprop="articleBody">
              
   <h1>Source code for molecular_simulation_tools.slurm_manager.job</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;A nice way to manage a slurm job.&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""A nice way to manage a slurm job."""</span>
 
-<span class="kn">from</span> <span class="nn">__future__</span> <span class="kn">import</span> <span class="n">annotations</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>
-<span class="kn">from</span> <span class="nn">subprocess</span> <span class="kn">import</span> <span class="n">run</span>
-<span class="kn">from</span> <span class="nn">time</span> <span class="kn">import</span> <span class="n">sleep</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">chdir</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">StrEnum</span><span class="p">,</span> <span class="n">auto</span><span class="p">,</span> <span class="n">unique</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">subprocess</span><span class="w"> </span><span class="kn">import</span> <span class="n">run</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">time</span><span class="w"> </span><span class="kn">import</span> <span class="n">sleep</span>
 
-<span class="kn">from</span> <span class="nn">molecular_simulation_tools.slurm_manager.utils</span> <span class="kn">import</span> <span class="p">(</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">molecular_simulation_tools.slurm_manager.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">get_user</span><span class="p">,</span>
     <span class="n">same_submission_script_already_submitted</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span> <span class="nn">molecular_simulation_tools.utils</span> <span class="kn">import</span> <span class="n">set_current_directory</span>
+
+
+<span class="nd">@unique</span>
+<div class="viewcode-block" id="JobStatus">
+<a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.JobStatus">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">JobStatus</span><span class="p">(</span><span class="n">StrEnum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The status of a SlurmJob."""</span>
+
+<div class="viewcode-block" id="JobStatus.COMPLETED">
+<a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.JobStatus.COMPLETED">[docs]</a>
+    <span class="n">COMPLETED</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="JobStatus.RUNNING">
+<a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.JobStatus.RUNNING">[docs]</a>
+    <span class="n">RUNNING</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="JobStatus.UNKNOWN">
+<a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.JobStatus.UNKNOWN">[docs]</a>
+    <span class="n">UNKNOWN</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="JobStatus.PENDING">
+<a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.JobStatus.PENDING">[docs]</a>
+    <span class="n">PENDING</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="JobStatus.FAILED">
+<a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.JobStatus.FAILED">[docs]</a>
+    <span class="n">FAILED</span> <span class="o">=</span> <span class="n">auto</span><span class="p">()</span></div>
+</div>
+
 
 
 <div class="viewcode-block" id="SlurmJob">
 <a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.SlurmJob">[docs]</a>
-<span class="k">class</span> <span class="nc">SlurmJob</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Class representing a slurm job.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SlurmJob</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Class representing a slurm job.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    job_id : str | int</span>
 <span class="sd">        Job ID returned after slurm job is started.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">job_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">int</span><span class="p">):</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">job_id</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">)):</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;job_id should be type int or string, but was type </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">job_id</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
-            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">job_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">int</span><span class="p">):</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">job_id</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Could not convert job_id </span><span class="si">{</span><span class="n">job_id</span><span class="si">}</span><span class="s2"> to an integer, which means that the job id is not valid.&quot;</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="kn">from</span> <span class="nn">e</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Could not convert job_id </span><span class="si">{</span><span class="n">job_id</span><span class="si">}</span><span class="s2"> to an integer, which means that the job id is not valid."</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_check_in_queue</span><span class="p">()</span>
 
     <span class="nd">@classmethod</span>
 <div class="viewcode-block" id="SlurmJob.start_from_command">
 <a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.SlurmJob.start_from_command">[docs]</a>
-    <span class="k">def</span> <span class="nf">start_from_command</span><span class="p">(</span>
-        <span class="bp">cls</span><span class="p">,</span> <span class="n">command</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">directory</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">=</span> <span class="s2">&quot;.&quot;</span><span class="p">,</span> <span class="n">force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">start_from_command</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span> <span class="n">command</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">directory</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">=</span> <span class="s2">"."</span><span class="p">,</span> <span class="n">force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SlurmJob</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Start a slurm job from a command.</span>
+<span class="w">        </span><span class="sd">"""Start a slurm job from a command.</span>
 
 <span class="sd">        Start a job from a command in a certain directory,</span>
 <span class="sd">        and initialize a SlurmJob instance from the resulting job ID.</span>
@@ -129,10 +155,14 @@
 <span class="sd">        ----------</span>
 <span class="sd">        command : str</span>
 <span class="sd">            Command to execute.</span>
-<span class="sd">            Should probably be something with &quot;sbatch&quot; and a shell script.</span>
+<span class="sd">            Should probably be something with "sbatch" and a shell script.</span>
 <span class="sd">        directory : str | Path</span>
 <span class="sd">            Directory in which to execute command.</span>
-<span class="sd">            The directory should already exist. Default: &quot;.&quot;</span>
+<span class="sd">            The directory should already exist. Default: "."</span>
+<span class="sd">        force : bool</span>
+<span class="sd">            Whether to force the execution of the command.</span>
+<span class="sd">            Default = False, which returns the `SlurmJob` from the previously started</span>
+<span class="sd">            command if it started from the same command in the same directory.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -151,55 +181,48 @@
 <span class="sd">            If the job ID could not be extracted from the return message of starting</span>
 <span class="sd">            the job.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">with</span> <span class="n">set_current_directory</span><span class="p">(</span><span class="n">directory</span><span class="p">):</span>
+<span class="sd">        """</span>
+        <span class="k">with</span> <span class="n">chdir</span><span class="p">(</span><span class="n">directory</span><span class="p">):</span>
             <span class="n">command_split</span> <span class="o">=</span> <span class="n">command</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">Path</span><span class="p">(</span><span class="n">command_split</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Command &#39;</span><span class="si">{</span><span class="n">command</span><span class="si">}</span><span class="s2">&#39; second argument &#39;</span><span class="si">{</span><span class="n">command_split</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">&#39; is not a file.&quot;</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Command '</span><span class="si">{</span><span class="n">command</span><span class="si">}</span><span class="s2">' second argument '</span><span class="si">{</span><span class="n">command_split</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">' is not a file."</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
             <span class="n">submission_script_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">/</span> <span class="n">command_split</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
             <span class="n">submitted</span><span class="p">,</span> <span class="n">job_id</span> <span class="o">=</span> <span class="n">same_submission_script_already_submitted</span><span class="p">(</span>
                 <span class="n">submission_script_path</span>
             <span class="p">)</span>
-            <span class="k">if</span> <span class="n">submitted</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">force</span><span class="p">:</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">submitted</span> <span class="ow">and</span> <span class="n">job_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">force</span><span class="p">:</span>
                 <span class="nb">print</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">&quot;Detected that job with submission command </span><span class="si">{</span><span class="n">command</span><span class="si">}</span><span class="s2"> has already started, with job ID </span><span class="si">{</span><span class="n">job_id</span><span class="si">}</span><span class="s2">. Not submitting again&quot;</span>
+                    <span class="sa">f</span><span class="s2">"Detected that job with submission command </span><span class="si">{</span><span class="n">command</span><span class="si">}</span><span class="s2"> has already started, with job ID </span><span class="si">{</span><span class="n">job_id</span><span class="si">}</span><span class="s2">. Not submitting again"</span>
                 <span class="p">)</span>
-                <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">job_id</span><span class="p">)</span>  <span class="c1"># type: ignore[arg-type, ty:invalid-argument-type]</span>
+                <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">job_id</span><span class="p">)</span>
 
             <span class="c1"># Get job id from this command</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">process</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="n">command</span><span class="o">.</span><span class="n">split</span><span class="p">(),</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="k">except</span> <span class="ne">FileNotFoundError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Could not execute command </span><span class="si">{</span><span class="n">command</span><span class="si">}</span><span class="s2"> because the executable </span><span class="si">{</span><span class="n">command</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> could not be found&quot;</span>
-                <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="kn">from</span> <span class="nn">e</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Could not execute command </span><span class="si">{</span><span class="n">command</span><span class="si">}</span><span class="s2"> because the executable </span><span class="si">{</span><span class="n">command</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> could not be found"</span>
+                <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
 
             <span class="k">if</span> <span class="n">process</span><span class="o">.</span><span class="n">stderr</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Error starting job: </span><span class="si">{</span><span class="n">process</span><span class="o">.</span><span class="n">stderr</span><span class="si">}</span><span class="s2">&quot;</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Error starting job: </span><span class="si">{</span><span class="n">process</span><span class="o">.</span><span class="n">stderr</span><span class="si">}</span><span class="s2">"</span>
                 <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">job_id</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">process</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">split</span><span class="p">()[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
             <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Could not extract job_id from stdout </span><span class="si">{</span><span class="n">process</span><span class="o">.</span><span class="n">stdout</span><span class="si">}</span><span class="s2">&quot;</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="kn">from</span> <span class="nn">e</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Could not extract job_id from stdout </span><span class="si">{</span><span class="n">process</span><span class="o">.</span><span class="n">stdout</span><span class="si">}</span><span class="s2">"</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">job_id</span><span class="p">)</span></div>
 
 
-<div class="viewcode-block" id="SlurmJob.get_state">
-<a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.SlurmJob.get_state">[docs]</a>
-    <span class="k">def</span> <span class="nf">get_state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get the state of the job.</span>
-
-<span class="sd">        Returns</span>
-<span class="sd">        -------</span>
-<span class="sd">        state : str</span>
-<span class="sd">            State of the job.</span>
-
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="c1"># Sacct command here</span>
-        <span class="n">command</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;sacct --noheader --jobs </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="si">}</span><span class="s2"> --format=jobid,state&quot;</span>
+    <span class="nd">@property</span>
+<div class="viewcode-block" id="SlurmJob.state">
+<a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.SlurmJob.state">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JobStatus</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The state of the job."""</span>
+        <span class="n">command</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"sacct --noheader --jobs </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="si">}</span><span class="s2"> --format=jobid,state"</span>
 
         <span class="n">stdout</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="n">command</span><span class="o">.</span><span class="n">split</span><span class="p">(),</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">stdout</span>
         <span class="k">while</span> <span class="ow">not</span> <span class="n">stdout</span><span class="p">:</span>
@@ -207,45 +230,45 @@
             <span class="c1"># If that is the case, wait for a bit, and then try again.</span>
             <span class="n">sleep</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
             <span class="n">stdout</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="n">command</span><span class="o">.</span><span class="n">split</span><span class="p">(),</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">stdout</span>
-        <span class="n">state</span> <span class="o">=</span> <span class="n">stdout</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">()[</span><span class="mi">1</span><span class="p">]</span>
-        <span class="k">return</span> <span class="n">state</span></div>
+        <span class="n">state</span> <span class="o">=</span> <span class="n">stdout</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">()[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">JobStatus</span><span class="p">(</span><span class="n">state</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="SlurmJob.is_completed">
 <a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.SlurmJob.is_completed">[docs]</a>
-    <span class="k">def</span> <span class="nf">is_completed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Whether the current status of the job is &quot;COMPLETED&quot;.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_completed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether the current status of the job is "COMPLETED".</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        bool</span>
-<span class="sd">            Whether the current status of the job is &quot;COMPLETED&quot;</span>
+<span class="sd">            Whether the current status of the job is "COMPLETED"</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_state</span><span class="p">()</span> <span class="o">==</span> <span class="s2">&quot;COMPLETED&quot;</span></div>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">==</span> <span class="n">JobStatus</span><span class="o">.</span><span class="n">COMPLETED</span></div>
 
 
 <div class="viewcode-block" id="SlurmJob.is_done">
 <a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.SlurmJob.is_done">[docs]</a>
-    <span class="k">def</span> <span class="nf">is_done</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Check whether the job is done.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_done</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Check whether the job is done.</span>
 
-<span class="sd">        Done means not the state is not &quot;RUNNING&quot; or &quot;PENDING&quot;.</span>
-<span class="sd">        A job failing (with status &quot;FAILED&quot;) also means that it is done.</span>
+<span class="sd">        Done means not the state is not "RUNNING" or "PENDING".</span>
+<span class="sd">        A job failing (with status "FAILED") also means that it is done.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        bool</span>
 <span class="sd">            Whether the job is done.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_state</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;RUNNING&quot;</span><span class="p">,</span> <span class="s2">&quot;PENDING&quot;</span><span class="p">}</span></div>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="n">JobStatus</span><span class="o">.</span><span class="n">RUNNING</span><span class="p">,</span> <span class="n">JobStatus</span><span class="o">.</span><span class="n">PENDING</span><span class="p">}</span></div>
 
 
 <div class="viewcode-block" id="SlurmJob.wait">
 <a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.SlurmJob.wait">[docs]</a>
-    <span class="k">def</span> <span class="nf">wait</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sleep_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Wait until the job is done.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">wait</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sleep_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Wait until the job is done.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -253,7 +276,7 @@
 <span class="sd">            How long to sleep (in seconds) between checking whether the job is done.</span>
 <span class="sd">            Default = 0.5.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="c1"># wait until the calculation is done.</span>
         <span class="k">while</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_done</span><span class="p">():</span>
             <span class="n">sleep</span><span class="p">(</span><span class="n">sleep_interval</span><span class="p">)</span></div>
@@ -261,52 +284,52 @@
 
 <div class="viewcode-block" id="SlurmJob.cancel">
 <a class="viewcode-back" href="../../../api/molecular_simulation_tools/slurm_manager/job/index.html#molecular_simulation_tools.slurm_manager.job.SlurmJob.cancel">[docs]</a>
-    <span class="k">def</span> <span class="nf">cancel</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Cancel this job.&quot;&quot;&quot;</span>
-        <span class="n">run</span><span class="p">([</span><span class="s2">&quot;scancel&quot;</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="p">)])</span></div>
+    <span class="k">def</span><span class="w"> </span><span class="nf">cancel</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Cancel this job."""</span>
+        <span class="n">run</span><span class="p">([</span><span class="s2">"scancel"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="p">)])</span></div>
 
 
-    <span class="k">def</span> <span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get nice printable representation of the job.</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Get nice printable representation of the job.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        str</span>
 <span class="sd">            Nice printable string</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;SlurmJob: ID </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="si">}</span><span class="s2">, state </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">get_state</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"SlurmJob: ID </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="si">}</span><span class="s2">, state </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">state</span><span class="si">}</span><span class="s2">"</span>
 
-    <span class="k">def</span> <span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get string representation of the job.</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Get string representation of the job.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        str</span>
 <span class="sd">            Stringified job id.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_check_in_queue</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Check that the job is in the queue, and if not raises an error.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_in_queue</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Check that the job is in the queue, and if not raises an error.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        RuntimeError</span>
 <span class="sd">            If the jobs job id is not valid.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="c1"># Function that runs that makes sure this job id is in the queue.</span>
         <span class="c1"># This print the job and its state. If a stderr is thrown,</span>
         <span class="c1"># the job is not in the queue and it is not a valid job id,</span>
         <span class="c1"># we raise a ValueError</span>
         <span class="n">command</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="sa">f</span><span class="s2">&quot;squeue --user </span><span class="si">{</span><span class="n">get_user</span><span class="p">()</span><span class="si">}</span><span class="s2"> --format=%i,%T --jobs </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="si">}</span><span class="s2"> --noheader&quot;</span>
+            <span class="sa">f</span><span class="s2">"squeue --user </span><span class="si">{</span><span class="n">get_user</span><span class="p">()</span><span class="si">}</span><span class="s2"> --format=%i,%T --jobs </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="si">}</span><span class="s2"> --noheader"</span>
         <span class="p">)</span>
         <span class="n">process</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="n">command</span><span class="o">.</span><span class="n">split</span><span class="p">(),</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">process</span><span class="o">.</span><span class="n">stderr</span><span class="p">:</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Job ID </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="si">}</span><span class="s2"> is not valid: </span><span class="si">{</span><span class="n">process</span><span class="o">.</span><span class="n">stderr</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Job ID </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="si">}</span><span class="s2"> is not valid: </span><span class="si">{</span><span class="n">process</span><span class="o">.</span><span class="n">stderr</span><span class="si">}</span><span class="s2">"</span>
             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
 
 </pre></div>

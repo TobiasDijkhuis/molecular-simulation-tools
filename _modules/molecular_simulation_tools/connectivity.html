@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>molecular_simulation_tools.connectivity &mdash; molecular-simulation-tools  documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
@@ -73,26 +73,26 @@
            <div itemprop="articleBody">
              
   <h1>Source code for molecular_simulation_tools.connectivity</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;Tools to identify molecules.&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""Tools to identify molecules."""</span>
 
-<span class="kn">from</span> <span class="nn">collections.abc</span> <span class="kn">import</span> <span class="n">Iterable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
 
-<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
-<span class="kn">from</span> <span class="nn">ase</span> <span class="kn">import</span> <span class="n">Atoms</span>
-<span class="kn">from</span> <span class="nn">ase.neighborlist</span> <span class="kn">import</span> <span class="n">build_neighbor_list</span><span class="p">,</span> <span class="n">natural_cutoffs</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.neighborlist</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_neighbor_list</span><span class="p">,</span> <span class="n">natural_cutoffs</span>
 
 <span class="k">try</span><span class="p">:</span>
-    <span class="kn">import</span> <span class="nn">networkx</span> <span class="k">as</span> <span class="nn">nx</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">networkx</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nx</span>
 
     <span class="n">_nx_available</span> <span class="o">=</span> <span class="kc">True</span>
 <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
     <span class="n">_nx_available</span> <span class="o">=</span> <span class="kc">False</span>
 
 
-<span class="k">def</span> <span class="nf">_atoms_to_graph</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_atoms_to_graph</span><span class="p">(</span>
     <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">cutoffs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;nx.Graph&quot;</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Convert ASE Atoms into a Graph based on their bond connectivity.</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"nx.Graph"</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Convert ASE Atoms into a Graph based on their bond connectivity.</span>
 
 <span class="sd">    Requires networkx to be installed. Taken from IPSuite.</span>
 
@@ -109,7 +109,7 @@
 <span class="sd">    graph : nx.Graph</span>
 <span class="sd">        Connectivity graph</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">cutoffs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">cutoffs</span> <span class="o">=</span> <span class="n">natural_cutoffs</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="o">**</span><span class="n">cutoffs</span><span class="p">)</span>
     <span class="c1"># This can be optimized by reusing the NL!</span>
@@ -117,16 +117,16 @@
     <span class="n">cm</span> <span class="o">=</span> <span class="n">nl</span><span class="o">.</span><span class="n">get_connectivity_matrix</span><span class="p">(</span><span class="n">sparse</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">graph</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">from_numpy_array</span><span class="p">(</span><span class="n">cm</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">atom</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">atoms</span><span class="p">):</span>
-        <span class="n">graph</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;element&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">atom</span><span class="o">.</span><span class="n">symbol</span>
+        <span class="n">graph</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">"element"</span><span class="p">]</span> <span class="o">=</span> <span class="n">atom</span><span class="o">.</span><span class="n">symbol</span>
     <span class="k">return</span> <span class="n">graph</span>
 
 
 <div class="viewcode-block" id="identify_molecules">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/connectivity/index.html#molecular_simulation_tools.connectivity.identify_molecules">[docs]</a>
-<span class="k">def</span> <span class="nf">identify_molecules</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">identify_molecules</span><span class="p">(</span>
     <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">cutoffs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Identify molecules in a structure based on the connected subgraphs.</span>
+<span class="w">    </span><span class="sd">"""Identify molecules in a structure based on the connected subgraphs.</span>
 
 <span class="sd">    Requires networkx to be installed. Taken from IPSuite.</span>
 
@@ -143,7 +143,7 @@
 <span class="sd">    c_list : list[np.ndarray]</span>
 <span class="sd">        Array of lists of connected atom indices</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">graph</span> <span class="o">=</span> <span class="n">_atoms_to_graph</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">cutoffs</span><span class="o">=</span><span class="n">cutoffs</span><span class="p">)</span>
     <span class="n">components</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">connected_components</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span>
     <span class="n">c_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">c</span><span class="p">))</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">components</span><span class="p">]</span>
@@ -153,10 +153,10 @@
 
 <div class="viewcode-block" id="check_only_allowed_molecules">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/connectivity/index.html#molecular_simulation_tools.connectivity.check_only_allowed_molecules">[docs]</a>
-<span class="k">def</span> <span class="nf">check_only_allowed_molecules</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_only_allowed_molecules</span><span class="p">(</span>
     <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">molecules</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">allowed_molecules</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Check that the indices of molecules in `molecules` are only allowed molecules.</span>
+<span class="w">    </span><span class="sd">"""Check that the indices of molecules in `molecules` are only allowed molecules.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -172,14 +172,14 @@
 <span class="sd">    incorrect_atoms : list[list[int]] | None</span>
 <span class="sd">        Indices of atoms that are incorrect, or None if none were found.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">incorrect_atoms</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">molecule</span> <span class="ow">in</span> <span class="n">molecules</span><span class="p">:</span>
-        <span class="n">formula</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">symbols</span><span class="p">[</span><span class="n">molecule</span><span class="p">]</span><span class="o">.</span><span class="n">get_chemical_formula</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">&quot;all&quot;</span><span class="p">)</span>
-        <span class="n">formula</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">formula</span><span class="p">))</span>
+        <span class="n">formula</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">symbols</span><span class="p">[</span><span class="n">molecule</span><span class="p">]</span><span class="o">.</span><span class="n">get_chemical_formula</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">"all"</span><span class="p">)</span>
+        <span class="n">formula</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">formula</span><span class="p">))</span>
         <span class="k">if</span> <span class="n">formula</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">allowed_molecules</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;Not allowed molecule with symbols &#39;</span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">symbols</span><span class="p">[</span><span class="n">molecule</span><span class="p">]</span><span class="si">}</span><span class="s2">&#39; and formula &#39;</span><span class="si">{</span><span class="n">formula</span><span class="si">}</span><span class="s2">&#39; detected.&quot;</span>
+                <span class="sa">f</span><span class="s2">"Not allowed molecule with symbols '</span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">symbols</span><span class="p">[</span><span class="n">molecule</span><span class="p">]</span><span class="si">}</span><span class="s2">' and formula '</span><span class="si">{</span><span class="n">formula</span><span class="si">}</span><span class="s2">' detected."</span>
             <span class="p">)</span>
             <span class="n">incorrect_atoms</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">molecule</span><span class="p">))</span>
             <span class="k">continue</span>
@@ -191,13 +191,13 @@
 
 <div class="viewcode-block" id="complete_intact_molecules">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/connectivity/index.html#molecular_simulation_tools.connectivity.complete_intact_molecules">[docs]</a>
-<span class="k">def</span> <span class="nf">complete_intact_molecules</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">complete_intact_molecules</span><span class="p">(</span>
     <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
     <span class="n">indices</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">allowed_molecules</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">cutoffs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the indices of atoms to keep `indices` fully connected.</span>
+<span class="w">    </span><span class="sd">"""Get the indices of atoms to keep `indices` fully connected.</span>
 
 <span class="sd">    Create a neighborlist of the original atoms using :func:`identify_molecules`,</span>
 <span class="sd">    and then make sure that any index in `indices` is kept fully connected</span>
@@ -222,7 +222,7 @@
 <span class="sd">    indices : np.ndarray</span>
 <span class="sd">        Indices required to keep all molecules fully intact.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">to_add</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
     <span class="n">molecules</span> <span class="o">=</span> <span class="n">identify_molecules</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">cutoffs</span><span class="o">=</span><span class="n">cutoffs</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">allowed_molecules</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -245,11 +245,11 @@
 
 <div class="viewcode-block" id="get_permutations_exchange_identical_atoms_groups">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/connectivity/index.html#molecular_simulation_tools.connectivity.get_permutations_exchange_identical_atoms_groups">[docs]</a>
-<span class="k">def</span> <span class="nf">get_permutations_exchange_identical_atoms_groups</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_permutations_exchange_identical_atoms_groups</span><span class="p">(</span>
     <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
     <span class="n">indices</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get all permutations that result in only swaps of identically bonded atoms.</span>
+<span class="w">    </span><span class="sd">"""Get all permutations that result in only swaps of identically bonded atoms.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -280,7 +280,7 @@
 <span class="sd">    ...     [-0.0503, -0.7585, 0.0000],  # O</span>
 <span class="sd">    ...     [0.8544, -1.0677, 0.0000],   # H</span>
 <span class="sd">    ... ]</span>
-<span class="sd">    &gt;&gt;&gt; methanol = Atoms(symbols=&quot;CH3OH&quot;, positions=methanol_positions)</span>
+<span class="sd">    &gt;&gt;&gt; methanol = Atoms(symbols="CH3OH", positions=methanol_positions)</span>
 <span class="sd">    &gt;&gt;&gt; permutations = get_permutations_exchange_identical_atoms_groups(methanol)</span>
 <span class="sd">    &gt;&gt;&gt; # Should have 6 permutations, only methyl radicals swapping</span>
 <span class="sd">    &gt;&gt;&gt; len(permutations)</span>
@@ -316,7 +316,7 @@
 <span class="sd">    ...     [-1.1867, -0.2472, 0.0000],  # O</span>
 <span class="sd">    ...     [-1.9237, 0.3850, 0.0000],   # H</span>
 <span class="sd">    ... ]</span>
-<span class="sd">    &gt;&gt;&gt; ethanol = Atoms(&quot;CH3CH2OH&quot;, positions=ethanol_positions)</span>
+<span class="sd">    &gt;&gt;&gt; ethanol = Atoms("CH3CH2OH", positions=ethanol_positions)</span>
 <span class="sd">    &gt;&gt;&gt; permutations = get_permutations_exchange_identical_atoms_groups(ethanol)</span>
 <span class="sd">    &gt;&gt;&gt; # Should have 12 combinations: 3*2*1 for the CH3 hydrogens, and 2*1 for the CH2 hydrogens</span>
 <span class="sd">    &gt;&gt;&gt; # So 6*2 = 12 in total.</span>
@@ -332,7 +332,7 @@
 <span class="sd">    ...     [-1.0367, 1.3908, 0.0000],  # O</span>
 <span class="sd">    ...     [1.0367, -1.3908, 0.0000],  # O</span>
 <span class="sd">    ... ]</span>
-<span class="sd">    &gt;&gt;&gt; glyoxal = Atoms(&quot;C2H2O2&quot;, positions=glyoxal_positions)</span>
+<span class="sd">    &gt;&gt;&gt; glyoxal = Atoms("C2H2O2", positions=glyoxal_positions)</span>
 <span class="sd">    &gt;&gt;&gt; permutations = get_permutations_exchange_identical_atoms_groups(glyoxal)</span>
 <span class="sd">    &gt;&gt;&gt; # Ideally this would give 8 permutations because 2*2*2 identically bonded atoms swapping,</span>
 <span class="sd">    &gt;&gt;&gt; # but it only gives 2 permutations (the entire molecule rotating 180 degrees).</span>
@@ -341,10 +341,10 @@
 <span class="sd">    &gt;&gt;&gt; sorted(permutations)</span>
 <span class="sd">    [(0, 1, 2, 3, 4, 5), (1, 0, 3, 2, 5, 4)]</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">graph</span> <span class="o">=</span> <span class="n">_atoms_to_graph</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span>
     <span class="n">mappings</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">algorithms</span><span class="o">.</span><span class="n">isomorphism</span><span class="o">.</span><span class="n">vf2pp_all_isomorphisms</span><span class="p">(</span>
-        <span class="n">graph</span><span class="p">,</span> <span class="n">graph</span><span class="p">,</span> <span class="n">node_label</span><span class="o">=</span><span class="s2">&quot;element&quot;</span>
+        <span class="n">graph</span><span class="p">,</span> <span class="n">graph</span><span class="p">,</span> <span class="n">node_label</span><span class="o">=</span><span class="s2">"element"</span>
     <span class="p">)</span>
     <span class="n">permutations</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">mapping</span> <span class="ow">in</span> <span class="n">mappings</span><span class="p">:</span>

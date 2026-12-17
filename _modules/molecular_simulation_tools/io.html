@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>molecular_simulation_tools.io &mdash; molecular-simulation-tools  documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
@@ -73,18 +73,20 @@
            <div itemprop="articleBody">
              
   <h1>Source code for molecular_simulation_tools.io</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;Collection of tools for input/output.&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""Collection of tools for input/output."""</span>
 
-<span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
-<span class="kn">from</span> <span class="nn">ase</span> <span class="kn">import</span> <span class="n">Atoms</span>
-<span class="kn">from</span> <span class="nn">ase.io</span> <span class="kn">import</span> <span class="n">read</span> <span class="k">as</span> <span class="n">ase_read</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">read</span> <span class="k">as</span> <span class="n">ase_read</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">string2index</span>
 
-<span class="kn">from</span> <span class="nn">molecular_simulation_tools.eon</span> <span class="kn">import</span> <span class="n">read_con_with_info</span>
-<span class="kn">from</span> <span class="nn">molecular_simulation_tools.orca</span> <span class="kn">import</span> <span class="n">read_orca_inp</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">molecular_simulation_tools.eon</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_con_with_info</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">molecular_simulation_tools.orca</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_orca_inp</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">molecular_simulation_tools.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_number</span>
 
 <span class="k">try</span><span class="p">:</span>
-    <span class="kn">import</span> <span class="nn">znh5md</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">znh5md</span>
 
     <span class="n">_znh5md_avail</span> <span class="o">=</span> <span class="kc">True</span>
 <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
@@ -93,8 +95,8 @@
 
 <div class="viewcode-block" id="read">
 <a class="viewcode-back" href="../../api/molecular_simulation_tools/io/index.html#molecular_simulation_tools.io.read">[docs]</a>
-<span class="k">def</span> <span class="nf">read</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">slice</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Read the file based on the filetype.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">slice</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Read the file based on the filetype.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -115,30 +117,143 @@
 <span class="sd">    NotImplementedError</span>
 <span class="sd">        When trying to read multiple images from an ``.inp`` file.</span>
 <span class="sd">    NotImplementedError</span>
-<span class="sd">        When `index` is not ``&quot;:&quot;`` when trying to read a ``.con`` file.</span>
+<span class="sd">        When `index` is not ``":"`` when trying to read a ``.con`` file.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="k">match</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="p">:</span>
-        <span class="k">case</span> <span class="s2">&quot;.h5&quot;</span><span class="p">:</span>
+        <span class="k">case</span> <span class="s2">".h5"</span><span class="p">:</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">_znh5md_avail</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="s2">&quot;Reading h5md files requires znh5md, but it was not available.&quot;</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Reading h5md files requires znh5md, but it was not available."</span>
                 <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">index</span> <span class="o">==</span> <span class="s2">&quot;:&quot;</span><span class="p">:</span>
-                <span class="n">index</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+                <span class="n">index</span> <span class="o">=</span> <span class="n">string2index</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">znh5md</span><span class="o">.</span><span class="n">znh5md</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">)</span>  <span class="c1"># ty: ignore[invalid-argument-type]</span>
-        <span class="k">case</span> <span class="s2">&quot;.inp&quot;</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">index</span> <span class="o">!=</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="s2">&quot;Reading ORCA input files only supports indexing the one structure in the file.&quot;</span>
+        <span class="k">case</span> <span class="s2">".inp"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">_would_read_single_image</span><span class="p">(</span><span class="n">index</span><span class="p">):</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Reading ORCA input files only supports indexing the one structure in the file."</span>
                 <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">read_orca_inp</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-        <span class="k">case</span> <span class="s2">&quot;.con&quot;</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">index</span> <span class="o">!=</span> <span class="s2">&quot;:&quot;</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="s2">&quot;Single indexing of reading .con files is not implemented. Use index = &#39;:&#39;&quot;</span>
+        <span class="k">case</span> <span class="s2">".con"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">index</span> <span class="o">!=</span> <span class="s2">":"</span><span class="p">:</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Single indexing of reading .con files is not implemented. Use index = ':'"</span>
                 <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">read_con_with_info</span><span class="p">(</span><span class="n">path</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
         <span class="k">case</span><span class="w"> </span><span class="k">_</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">ase_read</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_would_read_single_image</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">slice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether the index would read a single image.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    index : int | str | slice</span>
+<span class="sd">        Index to read</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    bool</span>
+<span class="sd">        Whether it would read just a single image.</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">is_number</span><span class="p">(</span><span class="n">index</span><span class="p">))</span>
+
+
+<div class="viewcode-block" id="read_single">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/io/index.html#molecular_simulation_tools.io.read_single">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_single</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">slice</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read a single image from a file.</span>
+
+<span class="sd">    Just a convenience function for type checkers. See :func:`read`.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    path : str | Path</span>
+<span class="sd">        Path to file.</span>
+<span class="sd">    index : int | str | slice</span>
+<span class="sd">        Index to read. Default = -1.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Atoms</span>
+<span class="sd">        Read image</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If `index` would cause multiple images to be read.</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">_would_read_single_image</span><span class="p">(</span><span class="n">index</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Index for reading single image '</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">' would not read a single image."</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">read</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">)</span>  <span class="c1"># ty: ignore[invalid-explicit-return]</span></div>
+
+
+
+<div class="viewcode-block" id="read_multiple">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/io/index.html#molecular_simulation_tools.io.read_multiple">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_multiple</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">slice</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Read multiple images from a file.</span>
+
+<span class="sd">    Just a convenience function for type checkers. See :func:`read`.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    path : str | Path</span>
+<span class="sd">        Path to file.</span>
+<span class="sd">    index : int | str | slice</span>
+<span class="sd">        Index to read. Default = -1.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list[Atoms]</span>
+<span class="sd">        Read images</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If `index` would cause a single image to be read.</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">_would_read_single_image</span><span class="p">(</span><span class="n">index</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Index for reading multiple images '</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">' would not read multiple images."</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">read</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">)</span>  <span class="c1"># ty: ignore[invalid-explicit-return]</span></div>
+
+
+
+<div class="viewcode-block" id="get_number_of_structures_in_xyz">
+<a class="viewcode-back" href="../../api/molecular_simulation_tools/io/index.html#molecular_simulation_tools.io.get_number_of_structures_in_xyz">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_number_of_structures_in_xyz</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get the number of structures in an ``.xyz`` file.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    path : str | Path</span>
+<span class="sd">        Path to xyz file.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    num_structures : int</span>
+<span class="sd">        Number of structures in the file.</span>
+
+<span class="sd">    """</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">num_lines</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+    <span class="n">line_number</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">num_structures</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="n">line_number</span> <span class="o">&lt;</span> <span class="n">num_lines</span><span class="p">:</span>
+        <span class="n">line</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">line_number</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">isdigit</span><span class="p">():</span>
+            <span class="n">num_atoms</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">line_number</span><span class="p">)</span>
+            <span class="n">line_number</span> <span class="o">+=</span> <span class="n">num_atoms</span>
+            <span class="n">num_structures</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">line_number</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">num_atoms</span></div>
 
 </pre></div>
 

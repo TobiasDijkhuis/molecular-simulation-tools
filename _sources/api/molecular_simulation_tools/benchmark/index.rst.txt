@@ -1,0 +1,427 @@
+molecular_simulation_tools.benchmark
+====================================
+
+.. py:module:: molecular_simulation_tools.benchmark
+
+.. autoapi-nested-parse::
+
+   A collection of tools to benchmark different ways to calculate the energy.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   molecular_simulation_tools.benchmark.BENCHMARK_FILE_TEMPLATE
+   molecular_simulation_tools.benchmark.PYTHON_INDENT_STRING
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   molecular_simulation_tools.benchmark.BenchmarkConfig
+   molecular_simulation_tools.benchmark.BenchmarkItem
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   molecular_simulation_tools.benchmark.benchmark
+   molecular_simulation_tools.benchmark.benchmark_and_write
+   molecular_simulation_tools.benchmark.create_item_run_file
+   molecular_simulation_tools.benchmark.get_all_values
+   molecular_simulation_tools.benchmark.get_benchmark_string
+   molecular_simulation_tools.benchmark.get_energies_by_method
+   molecular_simulation_tools.benchmark.merge_databases
+   molecular_simulation_tools.benchmark.plot_energies
+   molecular_simulation_tools.benchmark.read_benchmark
+   molecular_simulation_tools.benchmark.run_benchmark
+   molecular_simulation_tools.benchmark.setup_benchmark
+
+
+Module Contents
+---------------
+
+.. py:class:: BenchmarkConfig(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Configuration for a benchmark.
+
+   Create a new model by parsing and validating input data from keyword arguments.
+
+   Raises [`ValidationError`][pydantic_core.ValidationError] if the input data cannot be
+   validated to form a valid model.
+
+   `self` is explicitly positional-only to allow `self` as a field name.
+
+
+   .. py:method:: ensure_items_unique(v: list[BenchmarkItem]) -> list[BenchmarkItem]
+      :classmethod:
+
+
+      Ensure that all items have unique `method` and `run_file`.
+
+      :param v: The items to run in the benchmark
+      :type v: list[BenchmarkItem]
+
+      :returns: **v** -- The items, unchanged
+      :rtype: list[BenchmarkItem]
+
+      :raises ValueError: If not all the `method` are unique, or not all `run_file` attributes
+          are unique.
+
+
+
+   .. py:method:: ensure_only_one_reference(v: list[BenchmarkItem]) -> list[BenchmarkItem]
+      :classmethod:
+
+
+      Ensure that only one item is marked as `is_reference=True`.
+
+      :param v: The items to run in the benchmark
+      :type v: list[BenchmarkItem]
+
+      :returns: **v** -- The items, unchanged
+      :rtype: list[BenchmarkItem]
+
+      :raises ValueError: If multiple items are marked with `is_reference=True`.
+
+
+
+   .. py:method:: from_yaml(path: str | pathlib.Path) -> BenchmarkConfig
+      :classmethod:
+
+
+      Create the BenchmarkConfig from a file.
+
+      :param path: Path to the YAML file.
+      :type path: str | Path
+
+      :returns: The instantiated BenchmarkConfig
+      :rtype: BenchmarkConfig
+
+
+
+   .. py:attribute:: db_path
+      :type:  str | pathlib.Path
+
+
+   .. py:attribute:: items
+      :type:  list[BenchmarkItem]
+
+
+   .. py:attribute:: model_config
+
+      Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+
+   .. py:attribute:: structures_path
+      :type:  str | pathlib.Path
+
+
+   .. py:attribute:: time
+      :type:  bool
+
+
+.. py:class:: BenchmarkItem(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Configuration for a benchmark item.
+
+   Create a new model by parsing and validating input data from keyword arguments.
+
+   Raises [`ValidationError`][pydantic_core.ValidationError] if the input data cannot be
+   validated to form a valid model.
+
+   `self` is explicitly positional-only to allow `self` as a field name.
+
+
+   .. py:method:: check_calculator_definition(v: str) -> str
+      :classmethod:
+
+
+      Validate that the calculator is properly assigned.
+
+      :param v: Calculator definition
+      :type v: str
+
+      :returns: **v** -- Unchanged if valid.
+      :rtype: str
+
+      :raises ValueError: If ``calc`` is never assigned in `v`.
+
+
+
+   .. py:method:: dedent_code(v: str) -> str
+      :classmethod:
+
+
+
+   .. py:method:: set_run_file(data: Any) -> Any
+      :classmethod:
+
+
+      Set the run_file, if not explicitly set upon instantiation.
+
+      :param data: Not fully instantiated `BenchmarkItem`.
+      :type data: Any
+
+      :returns: **data** -- Same as input `data`, but with the ``run_file`` set according
+                to the name of the `method` field.
+      :rtype: Any
+
+
+
+   .. py:attribute:: calculator_definition
+      :type:  str
+
+
+   .. py:property:: db_path
+      :type: str
+
+
+      The path to the database for this item.
+
+
+   .. py:attribute:: environment
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: frame_preprocessing
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: imports
+      :type:  str
+
+
+   .. py:attribute:: is_reference
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: method
+      :type:  str
+
+
+   .. py:attribute:: model_config
+
+      Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+
+   .. py:attribute:: run_file
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: slurm
+      :type:  molecular_simulation_tools.slurm_manager.options.SlurmOptions | None
+      :value: None
+
+
+
+.. py:function:: benchmark(calc: ase.calculators.calculator.Calculator, frames: collections.abc.Iterable[ase.Atoms], *, time: bool = False, verbose: bool = False) -> list[ase.Atoms]
+
+   Run the calculation of `frames` with `calc`.
+
+   :param calc: ASE Calculator that can calculate the energies.
+   :type calc: Calculator
+   :param frames: List of frames to calculate
+   :type frames: Iterable[Atoms]
+   :param time: Whether to time how long it takes to calculate each frame. Default = False.
+   :type time: bool
+   :param verbose: Whether to print some information during the calculations. Default = False.
+   :type verbose: bool
+
+   :returns: **frames** -- List of frames with calculators set to
+             :class:`ase.calculators.singlepoint.SinglePointCalculator` instances
+             with energies set.
+   :rtype: list[Atoms]
+
+
+.. py:function:: benchmark_and_write(calc: ase.calculators.calculator.Calculator, frames: collections.abc.Iterable[ase.Atoms], method: str, db_path: str | pathlib.Path, *, time: bool = False, verbose: bool = False, is_reference: bool = False) -> None
+
+   Benchmark an :class:`ase.calculators.calculator.Calculator` and write the results.
+
+   :param calc: Calculator to run
+   :type calc: Calculator
+   :param frames: Geometries to calculate
+   :type frames: Iterable[Atoms]
+   :param method: Method to call this benchmark item in the database.
+   :type method: str
+   :param db_path: Path to the database file
+   :type db_path: str | Path
+   :param time: Whether to time how long the calculations take. Default = False.
+   :type time: bool
+   :param verbose: Whether to print some information while running the calculations.
+                   Default = False.
+   :type verbose: bool
+   :param is_reference: Whether the outcomes of these calculations should be treated as reference values.
+                        Default = False,
+   :type is_reference: bool
+
+
+.. py:function:: create_item_run_file(item: BenchmarkItem, *, time: bool = False, verbose: bool = False) -> None
+
+   Create a file that will run a specific BenchmarkItem when run.
+
+   :param item: Specific item to run in the file
+   :type item: BenchmarkItem
+   :param time: Whether to time how long it took to run. Default = False.
+   :type time: bool
+   :param verbose: Whether to print some information during the run. Default = False.
+   :type verbose: bool
+
+   :raises ValueError: If the generated python code would result in a SyntaxError.
+
+
+.. py:function:: get_all_values(db: ase.db.sqlite.SQLite3Database, key: str) -> set[Any]
+
+   Get all values of `key` in the database.
+
+   :param db: Database
+   :type db: SQLite3Database
+   :param key: Key to get values for
+   :type key: str
+
+   :returns: Set of all values of `key`.
+   :rtype: set[Any]
+
+
+.. py:function:: get_benchmark_string(item: BenchmarkItem, *, time: bool = False, verbose: bool = False) -> str
+
+   Get a string that, when put in a file and ran, will run the item.
+
+   :param item: Item to run
+   :type item: BenchmarkItem
+   :param time: Whether to time the benchmark. Default = False.
+   :type time: bool
+   :param verbose: Whether to print some information during the item run. Default = False.
+   :type verbose: bool
+
+   :returns: The formatted python code.
+   :rtype: str
+
+
+.. py:function:: get_energies_by_method(db: ase.db.sqlite.SQLite3Database) -> dict[str, numpy.ndarray]
+
+   Get the energies per method in a benchmarks database.
+
+   :param db: Database
+   :type db: SQLite3Database
+
+   :returns: **energies** -- The energies of the structures per method.
+   :rtype: dict[str, numpy.ndarray]
+
+
+.. py:function:: merge_databases(merged_database_path: str | pathlib.Path, databases: collections.abc.Iterable[str | pathlib.Path]) -> None
+
+   Merge databases together into one database.
+
+   :param merged_database_path: Merged database
+   :type merged_database_path: str | Path
+   :param databases: List of databases to be merged.
+   :type databases: Iterable[str | Path]
+
+
+.. py:function:: plot_energies(db: ase.db.sqlite.SQLite3Database) -> None
+
+   Plot the energies per method in a database.
+
+   :param db: Database
+   :type db: SQLite3Database
+
+   .. rubric:: Notes
+
+   Only plots the energies where energies are non-zero.
+   Makes the method marked with `is_reference=True` black and its linewidth
+       twice as thick.
+
+
+.. py:function:: read_benchmark(db: ase.db.sqlite.SQLite3Database) -> dict[str, collections.abc.Iterable[ase.db.core.AtomsRow]]
+
+   Read a benchmarks database, and get the rows per method.
+
+   :param db: Database
+   :type db: SQLite3Database
+
+   :returns: **benchmark_results** -- A dictionary of keys the methods and values the rows of the database
+             corresponding to that method.
+   :rtype: dict[str, Iterable[AtomsRow]]
+
+
+.. py:function:: run_benchmark(config: BenchmarkConfig, max_workers: int = -1, *, verbose: bool = False) -> None
+
+   Run a benchmark, and merge the databases of each item.
+
+   :param config: Configuration of the benchmark.
+   :type config: BenchmarkConfig
+   :param max_workers: Maximum number of workers in the job.
+                       If -1, uses all available cores on the system. Default = -1.
+   :type max_workers: int
+   :param verbose: Whether to print some information while running the jobs. Default = False.
+   :type verbose: bool
+
+
+.. py:function:: setup_benchmark(config: BenchmarkConfig, *, verbose: bool = False) -> None
+
+   Write all run_files for the benchmark.
+
+   :param config: Configuration of the benchmark
+   :type config: BenchmarkConfig
+   :param verbose: Whether to print some information during the run. Default = False.
+   :type verbose: bool
+
+
+.. py:data:: BENCHMARK_FILE_TEMPLATE
+   :value: Multiline-String
+
+   .. raw:: html
+
+      <details><summary>Show Value</summary>
+
+   .. code-block:: python
+
+      """import sys
+      
+      from ase.io import read
+      from molecular_simulation_tools.benchmark import benchmark_and_write
+      
+      {imports}
+      
+      if __name__ == "__main__":
+          inp, out = sys.argv[1], sys.argv[2]
+          frames = read(inp, index=":")
+          {frame_preprocessing}
+      
+          {calculator_definition}
+      
+          benchmark_and_write(calc, frames, "{method_identifier}", out, time={time}, verbose={verbose}, is_reference={is_reference})
+      """
+
+   .. raw:: html
+
+      </details>
+
+
+
+.. py:data:: PYTHON_INDENT_STRING
+   :value: '    '
+
+
