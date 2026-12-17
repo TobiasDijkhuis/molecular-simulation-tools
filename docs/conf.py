@@ -54,7 +54,8 @@ intersphinx_mapping = {
     "numpy": ("https://numpy.org/doc/stable/", None),
     "pandas": ("https://pandas.pydata.org/docs/", None),
     "matplotlib": ("https://matplotlib.org/stable/", None),
-    "ase": ("https://ase-lib.org", None),
+    "ase": ("https://docs.ase-lib.org", None),
+    "pydantic": ("https://pydantic.dev/docs/validation/latest", None),
 }
 
 autoapi_dirs = ["../molecular_simulation_tools"]
