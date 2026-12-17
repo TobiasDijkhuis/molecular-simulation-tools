@@ -9,22 +9,6 @@ if TYPE_CHECKING:
 from subprocess import run
 
 
-def is_slurm_active() -> bool:
-    """Run a command to find out if slurm is installed and active.
-
-    Returns
-    -------
-    bool
-        whether slurm is installed and active.
-
-    """
-    try:
-        command = run(["sacct", "--version"], capture_output=True, text=True)
-    except FileNotFoundError:
-        return False
-    return not command.stderr
-
-
 def get_user() -> str:
     """Get the username of the user by running "$whoami".
 

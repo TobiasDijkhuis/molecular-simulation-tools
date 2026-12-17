@@ -11,6 +11,8 @@ from . import (
     orca,
     plot,
     properties,
-    slurm_manager,
     utils,
 )
+
+if utils.is_slurm_active():
+    from . import slurm_manager

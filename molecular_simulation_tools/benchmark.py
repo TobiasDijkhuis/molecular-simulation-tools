@@ -22,7 +22,6 @@ from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from molecular_simulation_tools.plot import (
     create_secondary_energy_axis,
 )
-from molecular_simulation_tools.slurm_manager.options import SlurmOptions
 from molecular_simulation_tools.utils import (
     get_maximum_num_workers,
     is_valid_python_code,
@@ -281,7 +280,6 @@ class BenchmarkItem(BaseModel):
     frame_preprocessing: str = ""
     run_file: str = ""
     is_reference: bool = False
-    slurm: SlurmOptions | None = None
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 

@@ -10,6 +10,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from itertools import islice
 from pathlib import Path
 from random import random
+from subprocess import run
 from typing import Any, TypeVar, overload
 
 import numpy as np
@@ -1384,3 +1385,19 @@ def get_first(
 
     item = next(iterable)
     return item, itertools.chain([item], iterable)
+
+
+def is_slurm_active() -> bool:
+    """Run a command to find out if slurm is installed and active.
+
+    Returns
+    -------
+    bool
+        whether slurm is installed and active.
+
+    """
+    try:
+        command = run(["sacct", "--version"], capture_output=True, text=True)
+    except FileNotFoundError:
+        return False
+    return not command.stderr
