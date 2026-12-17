@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import chdir
 from enum import StrEnum, auto, unique
 from pathlib import Path
 from subprocess import run
@@ -11,7 +12,6 @@ from molecular_simulation_tools.slurm_manager.utils import (
     get_user,
     same_submission_script_already_submitted,
 )
-from molecular_simulation_tools.utils import set_current_directory
 
 
 @unique
@@ -61,6 +61,10 @@ class SlurmJob:
         directory : str | Path
             Directory in which to execute command.
             The directory should already exist. Default: "."
+        force : bool
+            Whether to force the execution of the command.
+            Default = False, which returns the `SlurmJob` from the previously started
+            command if it started from the same command in the same directory.
 
         Returns
         -------
@@ -80,7 +84,7 @@ class SlurmJob:
             the job.
 
         """
-        with set_current_directory(directory):
+        with chdir(directory):
             command_split = command.split()
             if not Path(command_split[1]).is_file():
                 msg = f"Command '{command}' second argument '{command_split[1]}' is not a file."

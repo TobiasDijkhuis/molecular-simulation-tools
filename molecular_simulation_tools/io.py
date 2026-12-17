@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ase import Atoms
 from ase.io import read as ase_read
+from ase.utils import string2index
 
 from molecular_simulation_tools.eon import read_con_with_info
 from molecular_simulation_tools.orca import read_orca_inp
@@ -48,8 +49,8 @@ def read(path: str | Path, index: int | str | slice = -1) -> Atoms | list[Atoms]
             if not _znh5md_avail:
                 msg = "Reading h5md files requires znh5md, but it was not available."
                 raise ImportError(msg)
-            if isinstance(index, str) and index == ":":
-                index = slice(None, None, None)
+            if isinstance(index, str):
+                index = string2index(index)
             return znh5md.znh5md.read(path, index=index)  # ty: ignore[invalid-argument-type]
         case ".inp":
             if not _would_read_single_image(index):
@@ -108,7 +109,7 @@ def read_single(path: str | Path, index: int | str | slice = -1) -> Atoms:
     if not _would_read_single_image(index):
         msg = f"Index for reading single image '{index}' would not read a single image."
         raise ValueError(msg)
-    return read(path, index=index)  # ty: ignore[invalid-return-type]
+    return read(path, index=index)  # ty: ignore[invalid-explicit-return]
 
 
 def read_multiple(path: str | Path, index: int | str | slice = -1) -> list[Atoms]:
@@ -137,7 +138,7 @@ def read_multiple(path: str | Path, index: int | str | slice = -1) -> list[Atoms
     if _would_read_single_image(index):
         msg = f"Index for reading multiple images '{index}' would not read multiple images."
         raise ValueError(msg)
-    return read(path, index=index)  # ty: ignore[invalid-return-type]
+    return read(path, index=index)  # ty: ignore[invalid-explicit-return]
 
 
 def get_number_of_structures_in_xyz(path: str | Path) -> int:

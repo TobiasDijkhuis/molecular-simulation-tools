@@ -8,6 +8,7 @@ from pathlib import Path
 from time import perf_counter
 from typing import Any
 
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 import yaml
@@ -19,7 +20,6 @@ from ase.db.sqlite import SQLite3Database
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from molecular_simulation_tools.plot import (
-    _get_rcparam_value,
     create_secondary_energy_axis,
 )
 from molecular_simulation_tools.slurm_manager.options import SlurmOptions
@@ -102,6 +102,28 @@ def benchmark_and_write(
     verbose: bool = False,
     is_reference: bool = False,
 ) -> None:
+    """Benchmark an :class:`ase.calculators.calculator.Calculator` and write the results.
+
+    Parameters
+    ----------
+    calc : Calculator
+        Calculator to run
+    frames : Iterable[Atoms]
+        Geometries to calculate
+    method : str
+        Method to call this benchmark item in the database.
+    db_path : str | Path
+        Path to the database file
+    time : bool
+        Whether to time how long the calculations take. Default = False.
+    verbose : bool
+        Whether to print some information while running the calculations.
+        Default = False.
+    is_reference : bool
+        Whether the outcomes of these calculations should be treated as reference values.
+        Default = False,
+
+    """
     _check_is_database_path(db_path)
 
     calculated_frames = benchmark(calc, frames, time=time, verbose=verbose)
@@ -140,10 +162,10 @@ def _get_reference_method(db: SQLite3Database) -> str | None:
     -------
     str | None
         String representing the reference method, or None if no rows marked with
-        `is_reference=True` were found.
+        ``is_reference=True`` were found.
 
     """
-    reference_row = db.get(is_reference=True)
+    reference_row = next(db.select(is_reference=True, limit=1), None)
     if reference_row is None:
         return None
     return reference_row.get("method")
@@ -218,9 +240,7 @@ def plot_energies(db: SQLite3Database) -> None:
         energies_filtered = energies_method[filtered_indices]
         plot_kwargs: dict[str, Any] = {"label": method}
         if method == reference_method:
-            plot_kwargs.update(
-                {"c": "k", "lw": _get_rcparam_value("lines.linewidth") * 2}
-            )
+            plot_kwargs.update({"c": "k", "lw": mpl.rcParams["lines.linewidth"] * 2})
         plt.plot(
             filtered_indices,
             energies_filtered - np.min(energies_filtered),
@@ -247,7 +267,7 @@ if __name__ == "__main__":
 
     {calculator_definition}
 
-    benchmark_and_write(calc, frames, "{method_identifier}", out, time={time}, verbose={verbose})
+    benchmark_and_write(calc, frames, "{method_identifier}", out, time={time}, verbose={verbose}, is_reference={is_reference})
 """
 
 
@@ -273,6 +293,20 @@ class BenchmarkItem(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def set_run_file(cls, data: Any) -> Any:
+        """Set the run_file, if not explicitly set upon instantiation.
+
+        Parameters
+        ----------
+        data : Any
+            Not fully instantiated `BenchmarkItem`.
+
+        Returns
+        -------
+        data : Any
+           Same as input `data`, but with the ``run_file`` set according
+           to the name of the `method` field.
+
+        """
         if isinstance(data, dict) and not data.get("run_file") and "method" in data:
             data = {**data, "run_file": f"run_{data['method']}.py"}
         return data
@@ -280,6 +314,24 @@ class BenchmarkItem(BaseModel):
     @field_validator("calculator_definition", mode="after")
     @classmethod
     def check_calculator_definition(cls, v: str) -> str:
+        """Validate that the calculator is properly assigned.
+
+        Parameters
+        ----------
+        v : str
+            Calculator definition
+
+        Returns
+        -------
+        v : str
+            Unchanged if valid.
+
+        Raises
+        ------
+        ValueError
+            If ``calc`` is never assigned in `v`.
+
+        """
         if "calc=" not in v.replace(" ", ""):
             msg = "'calc' variable is never assigned in `calculator_definition`."
             raise ValueError(msg)
@@ -416,6 +468,7 @@ def get_benchmark_string(
         "time": time,
         "verbose": verbose,
         "frame_preprocessing": _indent_multiline(item.frame_preprocessing),
+        "is_reference": item.is_reference,
     }
     return BENCHMARK_FILE_TEMPLATE.format(**dct)
 
@@ -506,9 +559,17 @@ def _get_cmd(item: BenchmarkItem, structures_path: str | Path) -> list[str]:
 def _run_item(
     item: BenchmarkItem, structures_path: str | Path
 ) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        _get_cmd(item, structures_path), capture_output=True, check=True, text=True
+    result = subprocess.run(
+        _get_cmd(item, structures_path), capture_output=True, text=True
     )
+    if result.returncode != 0:
+        msg = f"Method {item.method} failed to run. stderr:\n{result.stderr}"
+        raise ValueError(msg)
+    return result
+
+
+def _benchmark_item_error_handler(error: BaseException) -> None:
+    print(f"Error: {error}", flush=True)
 
 
 def run_benchmark(
@@ -530,7 +591,11 @@ def run_benchmark(
     max_workers = get_maximum_num_workers(max_workers)
     with multiprocessing.Pool(processes=max_workers) as pool:
         for item in config.items:
-            pool.apply_async(_run_item, args=(item, config.structures_path))
+            pool.apply_async(
+                _run_item,
+                args=(item, config.structures_path),
+                error_callback=_benchmark_item_error_handler,
+            )
         pool.close()
         pool.join()
     merge_databases(config.db_path, (item.db_path for item in config.items))

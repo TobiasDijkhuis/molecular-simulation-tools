@@ -1,11 +1,12 @@
 """Collection of geometry tools."""
 
+from __future__ import annotations
+
 import sys
 from collections import Counter
-from collections.abc import Iterable
 from enum import StrEnum, auto, unique
 from itertools import product
-from typing import TypeAlias
+from typing import TYPE_CHECKING, TypeAlias
 
 import numpy as np
 from ase import Atoms
@@ -23,6 +24,9 @@ from molecular_simulation_tools.utils import (
     get_permutations_exchange_identical_atoms,
     unwrap_trajectory_from_displacement,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 def get_constraint_outside_radius(
@@ -537,7 +541,7 @@ def find_min_height_for_adsorbate_on_surface(
         adsorbate = adsorbate.copy()
         adsorbate.set_center_of_mass([0, 0, 0])
 
-    cell = surface.cell if any(surface.pbc) else None
+    cell = np.diag(surface.cell) if any(surface.pbc) else None
     max_height = sys.float_info.min
     for atom_idx in range(len(adsorbate)):
         pos = adsorbate.positions[atom_idx, :]
@@ -770,6 +774,8 @@ def course_grain_binding_sites(
 
 @unique
 class HydrogenBondingType(StrEnum):
+    """Hydrogen bonding types in water."""
+
     NONE = auto()
     A = auto()
     AA = auto()
@@ -786,6 +792,27 @@ class HydrogenBondingType(StrEnum):
     DDDA = auto()
     DDDAA = auto()
 
+    @classmethod
+    def from_counts(cls, *, donors: int, acceptors: int) -> HydrogenBondingType:
+        """Instantiate the HydrogenBondingType from the number of donors and acceptors.
+
+        Parameters
+        ----------
+        donors : int
+            The number of donors
+        acceptors : int
+            The number of acceptors.
+
+        Returns
+        -------
+        HydrogenBondingType
+            The type corresponding to the counts.
+
+        """
+        if donors == 0 and acceptors == 0:
+            return cls("NONE")
+        return cls(donors * "D" + acceptors * "A")
+
 
 WaterHydrogenBondingNetwork: TypeAlias = list[tuple[int, int, int]]
 
@@ -795,6 +822,28 @@ def get_hydrogen_bonding_network(
     max_hydrogen_bond_length: float = 3.0,
     max_hydrogen_bond_angle: float = 20.0,
 ) -> WaterHydrogenBondingNetwork:
+    """Get the hydrogen bonding network of water.
+
+    Parameters
+    ----------
+    atoms : Atoms
+        Atoms to analyze
+    max_hydrogen_bond_length : float
+        Maximum length of a hydrogen bond. Default = 3.0 Angstrom.
+    max_hydrogen_bond_angle : float
+        Maximum angle between O----H-O. Default = 20.0 degrees.
+
+    Returns
+    -------
+    network : WaterHydrogenBondingNetwork
+        List of all hydrogen bonds in the geometry.
+
+    Raises
+    ------
+    ValueError
+        If a hydrogen atom is covalently bound to more than one oxygen atom, or none at all.
+
+    """
     cutoffs_hydrogen_bonds = natural_cutoffs(
         atoms, H=max_hydrogen_bond_length / 2.0, O=max_hydrogen_bond_length / 2.0
     )
@@ -852,15 +901,22 @@ def get_hydrogen_bonding_type(
     donor_count = sum(donors[atom_idx] for atom_idx in atomic_indices_in_molecule)
     acceptor_count = sum(acceptors[atom_idx] for atom_idx in atomic_indices_in_molecule)
 
-    if donor_count == 0 and acceptor_count == 0:
-        return HydrogenBondingType.NONE
-    type_string = "d" * donor_count + "a" * acceptor_count
-    return HydrogenBondingType(type_string)
+    return HydrogenBondingType.from_counts(donors=donor_count, acceptors=acceptor_count)
 
 
 def get_all_hydrogen_bonding_counts(
     molecules: Iterable[Iterable[int]], network: WaterHydrogenBondingNetwork
 ) -> Counter[HydrogenBondingType]:
+    """Get a summary of the number of each hydrogen bonding type.
+
+    Parameters
+    ----------
+    molecules : Iterable[Iterable[int]]
+
+    network : WaterHydrogenBondingNetwork
+        Network of hydrogen bonds.
+
+    """
     return Counter(
         get_hydrogen_bonding_type(molecule, network) for molecule in molecules
     )

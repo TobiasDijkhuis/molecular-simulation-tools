@@ -33,7 +33,6 @@ def _gui(args: argparse.Namespace) -> None:
 def _benchmark(args: argparse.Namespace) -> None:
     config = BenchmarkConfig.from_yaml(args.path)
     setup_benchmark(config, verbose=args.verbose)
-    print(args.dry_run)
     if args.dry_run:
         return
     run_benchmark(config, max_workers=args.max_workers, verbose=args.verbose)
@@ -47,6 +46,14 @@ def _plot(args: argparse.Namespace) -> None:
 
 
 def get_argument_parser() -> argparse.ArgumentParser:
+    """Get the argument parser.
+
+    Returns
+    -------
+    parser : argparse.ArgumentParser
+        Parser with all commands for mlt attached.
+
+    """
     parser = argparse.ArgumentParser(
         prog="mlt", formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
@@ -86,7 +93,7 @@ def get_argument_parser() -> argparse.ArgumentParser:
         "-j",
         "--max_workers",
         type=int,
-        help="Maximum number of items to run at once.",
+        help="Maximum number of items to run at once. If -1, use all available cores on the system.",
         default=-1,
         required=False,
     )
@@ -105,7 +112,7 @@ def get_argument_parser() -> argparse.ArgumentParser:
 
     parser_plot = subparsers.add_parser(
         "plot",
-        help="Plot benchmarks",
+        help="Plot the results of a benchmark.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser_plot.add_argument("path", type=str, help="Path to the benchmark db")
@@ -115,6 +122,7 @@ def get_argument_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    """Run the CLI."""
     parser = get_argument_parser()
 
     args = parser.parse_args()

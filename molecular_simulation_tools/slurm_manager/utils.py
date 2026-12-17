@@ -34,7 +34,7 @@ def get_user() -> str:
         user
 
     """
-    return run(["whoami"], capture_output=True, text=True).stdout
+    return run(["whoami"], capture_output=True, text=True, check=True).stdout
 
 
 def same_submission_script_already_submitted(
@@ -42,8 +42,8 @@ def same_submission_script_already_submitted(
 ) -> tuple[bool, int | None]:
     """Whether the same submission script has already been submitted to Slurm.
 
-    Inputs
-    ------
+    Parameters
+    ----------
     submission_script_path : str | Path
         path to job submission script. Absolute path.
 

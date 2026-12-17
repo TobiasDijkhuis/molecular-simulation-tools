@@ -1,13 +1,12 @@
 """Tools for creating plots."""
 
 import itertools
-from typing import Any, Literal
+from typing import Literal
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 from ase import Atoms
-from ase.mep.neb import BaseNEB
+from ase.mep.neb import NEB
 from ase.units import eV, kcal, mol
 from ase.utils.forcecurve import ForceFit, fit_images
 from matplotlib import patches
@@ -15,23 +14,25 @@ from matplotlib.axes._secondary_axes import SecondaryAxis
 
 
 def plot_neb_from_images(
-    images: list[Atoms] | BaseNEB,
+    images: list[Atoms] | NEB,
     ax: plt.Axes | None = None,
-    plot_kwargs: dict[str, Any] | None = None,
     *,
     mark_transition: bool = True,
+    **kwargs,
 ) -> plt.Axes:
     """Plot a NEB calculation.
 
     Parameters
     ----------
-    images : list[Atoms] | BaseNEB
+    images : list[Atoms] | NEB
         Images to plot, or NEB instance to get images from
     ax : plt.Axes | None
         Axes to plot on, or None to create a new one. Default = None.
-    plot_kwargs : dict[str, Any] | None
+    mark_transition : bool
+        Whether to mark the maximum along the path with a star. See :func:`plot_neb`.
+        Default = False.
+    **kwargs : dict
         Keyword arguments passed to :meth:`matplotlib.pyplot.Axes.plot`.
-        Default = None.
 
     Returns
     -------
@@ -39,15 +40,15 @@ def plot_neb_from_images(
         Axes that was plotted on.
 
     """
-    if isinstance(images, BaseNEB):
+    if isinstance(images, NEB):
         images = list(images.iterimages())
     force_fit: ForceFit = fit_images(images)
     return plot_neb(
         force_fit.path,
         force_fit.energies,
         ax=ax,
-        plot_kwargs=plot_kwargs,
         mark_transition=mark_transition,
+        **kwargs,
     )
 
 
@@ -55,18 +56,40 @@ def plot_neb(
     path: np.ndarray,
     energies: np.ndarray,
     ax: plt.Axes | None = None,
-    plot_kwargs: dict[str, Any] | None = None,
     *,
     mark_transition: bool = False,
     include_secondary_axis: bool = True,
+    **kwargs,
 ) -> plt.Axes:
-    if plot_kwargs is None:
-        plot_kwargs = {}
+    """Plot the images of the NEB, from the path lengths and energies.
+
+    Parameters
+    ----------
+    path : np.ndarray
+        Path lengths along the NEB
+    energies : np.ndarray
+        Relative or absolute energies along the NEB
+    ax : plt.Axes | None
+        Axes to plot on, or None to create a new one. Default = None.
+    mark_transition : bool
+        Whether to mark the maximum along the path with a star. See :func:`plot_neb`.
+        Default = False.
+    include_secondary_axis : bool
+        Whether to create a secondary y-axis in units of kcal/mol. Default = True.
+    **kwargs : dict
+        Keyword arguments passed to :meth:`matplotlib.pyplot.Axes.plot`.
+
+    Returns
+    -------
+    ax : plt.Axes
+        Axes that was plotted on.
+
+    """
     if ax is None:
         ax = plt.gca()
 
     relative_energies = energies - energies[0]
-    ax.plot(path, relative_energies, marker="o", **plot_kwargs)
+    ax.plot(path, relative_energies, marker="o", **kwargs)
     if mark_transition:
         ts_index = np.argmax(relative_energies)
         ax.scatter(
@@ -176,28 +199,31 @@ def set_up_periodic_plot(
 
 
 def plot_periodic_images(
-    x: np.ndarray | list,
-    y: np.ndarray | list,
+    x: np.ndarray | list | float,
+    y: np.ndarray | list | float,
     box_size: np.ndarray,
     ax: plt.Axes | None = None,
-    plot_kwargs: dict[str, Any] | None = None,
+    periodic_alpha: float = 1.0,
+    **kwargs,
 ) -> plt.Axes:
     """Plot periodic images of the data as well.
 
     Parameters
     ----------
-    x : np.ndarray | list
+    x : np.ndarray | list | float
         X-data
-    y : np.ndarray | list
+    y : np.ndarray | list | float
         Y-data
     box_size : np.ndarray
         Size of the box. 3x3 array or 1d array of the diagonal.
     ax : plt.Axes | None
         Axes to plot on. If None, uses :func:`matplotlib.pyplot.gca()`.
         Default = None.
-    plot_kwargs : dict[str, Any] | None
+    periodic_alpha : float
+        Transparency of points coming from outside central image.
+        Default = 1.0, same transparency as central image.
+    **kwargs : dict
         Keyword arguments passed to :meth:`matplotlib.pyplot.axes.Axes.plot`.
-        Default = None.
 
     Returns
     -------
@@ -205,16 +231,13 @@ def plot_periodic_images(
         Axes that was plotted on.
 
     """
-    if plot_kwargs is None:
-        plot_kwargs = {}
     if box_size.ndim == 2:
         box_size = np.diag(box_size)
     if ax is None:
         ax = plt.gca()
-    if isinstance(x, list):
-        x = np.asarray(x)
-    if isinstance(y, list):
-        y = np.asarray(y)
+
+    x = np.atleast_1d(np.asarray(x))
+    y = np.atleast_1d(np.asarray(y))
 
     # TODO: Better inference of which periodic images are necessary.
     if np.any(np.abs(x) > box_size[0]) or np.any(np.abs(y) > box_size[1]):
@@ -224,18 +247,32 @@ def plot_periodic_images(
         images_to_include = (-1, 0, 1)
 
     images = itertools.product(images_to_include, images_to_include)
-    plot_kwargs = plot_kwargs.copy()
-    for image_idx, image in enumerate(images):
-        image_x = x + image[0] * box_size[0]
-        image_y = y + image[1] * box_size[1]
-        if image_idx == 0:
-            line = ax.plot(image_x, image_y, **plot_kwargs)[0]
-            plot_kwargs.pop("c", None)
-        else:
-            ax.plot(image_x, image_y, c=line.get_color(), **plot_kwargs)
+    xs, ys = [], []
+    for x_index, y_index in images:
+        if x_index == 0 and y_index == 0:
+            continue
+        xs += [x + x_index * box_size[0], [np.nan]]
+        ys += [y + y_index * box_size[1], [np.nan]]
 
+    # Central image: takes the next color and the legend label
+    (line,) = ax.plot(x, y, **kwargs)
+
+    # All other images as one NaN-separated line
+    xs: list = []
+    ys: list = []
+    for x_index, y_index in itertools.product(images_to_include, images_to_include):
+        if x_index == 0 and y_index == 0:
+            continue
+        xs += [x + x_index * box_size[0], [np.nan]]
+        ys += [y + y_index * box_size[1], [np.nan]]
+
+    periodic_kwargs = {
+        k: v for k, v in kwargs.items() if k not in {"c", "color", "label", "alpha"}
+    }
+    periodic_kwargs["color"] = line.get_color()
+    periodic_kwargs["alpha"] = (kwargs.get("alpha") or 1.0) * periodic_alpha
+    periodic_kwargs["label"] = "_nolegend_"  # no extra legend entry
+    periodic_kwargs.setdefault("zorder", line.get_zorder() - 0.01)  # behind the data
+
+    ax.plot(np.concatenate(xs[:-1]), np.concatenate(ys[:-1]), **periodic_kwargs)
     return ax
-
-
-def _get_rcparam_value(key: str) -> Any:
-    return mpl.rcParams[key]

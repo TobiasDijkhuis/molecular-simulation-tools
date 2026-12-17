@@ -182,7 +182,7 @@ def _get_calculator_from_orca_inp_lines(
 _ARRAY_FORMATTER = MappingProxyType({"float": lambda x: f"{x:>25.14f}"})
 
 
-class MDrestart:
+class MDRestart:
     """Class to start and restart ORCA MD."""
 
     def __init__(self, dct: dict, comment: str | None = None):
@@ -204,7 +204,7 @@ class MDrestart:
         self.comment = comment
 
     @classmethod
-    def from_mdrestart(cls, filepath: str | Path) -> MDrestart:
+    def from_mdrestart(cls, filepath: str | Path) -> MDRestart:
         """Get the object from an mdrestart file.
 
         Parameters
@@ -212,12 +212,17 @@ class MDrestart:
         filepath : str | Path
             Path to the mdrestart file.
 
+        Returns
+        -------
+        MDRestart
+            Instantiated `MDRestart`.
+
         """
         with Path(filepath).open("r") as file:
             lines = file.readlines()
         dct = {}
         block_name = None
-        block: str
+        block = ""
         for line in lines:
             if line.startswith("#"):
                 comment = line
@@ -237,8 +242,8 @@ class MDrestart:
     @classmethod
     def from_atoms(
         cls, atoms: Atoms, current_step: int = 0, current_time: float = 0.0
-    ) -> MDrestart:
-        """Create the MDrestart object from an Atoms instance.
+    ) -> MDRestart:
+        """Create the MDRestart object from an Atoms instance.
 
         Parameters
         ----------
@@ -251,8 +256,8 @@ class MDrestart:
 
         Returns
         -------
-        mdrestart : MDrestart
-            Initialized MDrestart object.
+        mdrestart : MDRestart
+            Initialized MDRestart object.
 
         """
         comment = "# From Atoms instance\n"
@@ -264,12 +269,12 @@ class MDrestart:
             "Velocities": "",
             "Forces": "",
         }
-        mdrestart = MDrestart(dct, comment)
+        mdrestart = MDRestart(dct, comment)
         mdrestart.add_atoms(atoms)
         return mdrestart
 
     def get_atoms(self) -> Atoms:
-        """Get the Atoms object corresponding to the MDrestart.
+        """Get the Atoms object corresponding to the MDRestart.
 
         Returns
         -------

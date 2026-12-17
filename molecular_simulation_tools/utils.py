@@ -1,20 +1,20 @@
 """Collection of utility functions."""
 
 import ast
-import contextlib
 import itertools
 import os
 import re
 import sys
 import warnings
-from collections.abc import Generator, Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from itertools import islice
 from pathlib import Path
 from random import random
-from typing import Any, TypeVar
+from typing import Any, TypeVar, overload
 
 import numpy as np
 from ase import Atoms
+from ase.build import add_vacuum
 from ase.calculators.calculator import Calculator, all_changes
 from ase.calculators.tip4p import angleHOH, rOH
 from ase.neighborlist import build_neighbor_list
@@ -743,6 +743,31 @@ def unwrap_trajectory_from_displacement(
     return unwrapped_positions
 
 
+def unwrap_all_atoms_from_displacement(frames: list[Atoms]) -> list[Atoms]:
+    """Unwrap all atoms from a trajectory.
+
+    Parameters
+    ----------
+    frames : list[Atoms]
+        Frames to unwrap.
+
+    Returns
+    -------
+    frames : list[Atoms]
+        Unwrapped frames.
+
+    """
+    frames = [frame.copy() for frame in frames]
+    for atom_idx in range(len(frames[0])):
+        positions = np.asarray([frame.positions[atom_idx, :] for frame in frames])
+        unwrapped_positions = unwrap_trajectory_from_displacement(
+            positions, frames[0].cell
+        )
+        for frame_idx, frame in enumerate(frames):
+            frame.positions[atom_idx, :] = unwrapped_positions[frame_idx, :]
+    return frames
+
+
 def get_tip4p_water() -> Atoms:
     """Get a water molecule to be used in a TIP4P potential.
 
@@ -953,7 +978,23 @@ def verify_is_water_molecule(
 def unwrap_bulk_water(
     water_bulk: Atoms, cutoffs: list | np.ndarray | None = None
 ) -> Atoms:
-    water_bulk = water_bulk.copy()
+    """Unwrap bulk water along the z-axis.
+
+    Parameters
+    ----------
+    water_bulk : Atoms
+        Water bulk geometry
+    cutoffs : list | np.ndarray | None
+        Cutoffs for each atom. If None, use the :data:`ase.data.covalent_radii`.
+        Default: None
+
+    Returns
+    -------
+    water_bulk : Atoms
+        Water bulk unwrapped along the z-axis.
+
+    """
+    water_bulk: Atoms = water_bulk.copy()
 
     positions = water_bulk.get_positions(wrap=True)
     neighbor_list = build_neighbor_list(
@@ -979,30 +1020,6 @@ def unwrap_bulk_water(
     return water_bulk
 
 
-def add_vacuum_to_unwrapped_water_bulk(
-    unwrapped_water_bulk: Atoms,
-    vacuum_height: int | float,
-) -> Atoms:
-    """Add a vacuum to unwrapped water bulk.
-
-    Parameters
-    ----------
-    unwrapped_water_bulk : Atoms
-        Unwrapped water bulk produced by :func:`unwrap_bulk_water`.
-    vacuum_height : int | float
-        Height of vacuum to add
-
-    Returns
-    -------
-    water_surface : Atoms
-        Water surface
-
-    """
-    water_surface = unwrapped_water_bulk.copy()
-    water_surface.cell[2, 2] += vacuum_height
-    return water_surface
-
-
 def create_water_surface_from_bulk(
     water_bulk: Atoms,
     vacuum_height: int | float,
@@ -1022,8 +1039,8 @@ def create_water_surface_from_bulk(
         to be considered a water molecule using :func:`verify_is_water_molecule`.
         Default = True.
     cutoffs : list | np.ndarray | None
-        Cutoffs to build the neighbor list. Only used when `verify_molecules` is True.
-        Default = None.
+        Cutoffs for each atom. If None, use the :data:`ase.data.covalent_radii`.
+        Default: None
 
     Returns
     -------
@@ -1032,11 +1049,8 @@ def create_water_surface_from_bulk(
 
     """
     unwrapped_water_bulk = unwrap_bulk_water(water_bulk, cutoffs=cutoffs)
-
-    water_surface = add_vacuum_to_unwrapped_water_bulk(
-        unwrapped_water_bulk,
-        vacuum_height,
-    )
+    water_surface: Atoms = unwrapped_water_bulk.copy()
+    add_vacuum(water_surface, vacuum_height)
 
     if not verify_molecules:
         return water_surface
@@ -1098,30 +1112,8 @@ def get_directory(path: str | Path) -> Path:
     elif path.is_file():
         return path.parent
     else:
-        raise FileNotFoundError
-
-
-@contextlib.contextmanager
-def set_current_directory(directory: str | Path) -> Generator[None]:
-    """Temporarily set the current directory.
-
-    Parameters
-    ----------
-    directory : str | Path
-        Directory to set current working directory to
-
-    Yields
-    ------
-    None
-        Nothing
-
-    """
-    wd = Path.cwd()
-    os.chdir(directory)
-    try:
-        yield
-    finally:
-        os.chdir(wd)
+        msg = f"Path '{path}' is not a file and not a directory."
+        raise FileNotFoundError(msg)
 
 
 def is_number(string: str) -> bool:
@@ -1235,6 +1227,20 @@ class CachedCalculator(Calculator):
         properties: list[str] | None = None,
         system_changes: list[str] = all_changes,
     ) -> None:
+        """Calculate the `properties` of the `atoms`, and store it in `self.results`.
+
+        Parameters
+        ----------
+        atoms : Atoms | None
+            Atoms to calculate. If None, use the cached atoms.
+            Default = None.
+        properties : list[str] | None
+            Properties to calculate. If None, use `self.implemented_properties`.
+            Default = None.
+        system_changes : list[str]
+            Changes of the atoms. Default = :data:`ase.calculators.calculator.all_changes`.
+
+        """
         if properties is None:
             properties = self.implemented_properties
         Calculator.calculate(self, atoms, properties, system_changes)
@@ -1294,3 +1300,87 @@ def get_maximum_num_workers(max_workers: int) -> int:
         stacklevel=2,
     )
     return cpu_count - 1
+
+
+def translate_to_center_of_cell(
+    atoms: Atoms, position: np.ndarray, which: str = "xyz"
+) -> Atoms:
+    """Translate a `position` to the center of the cell.
+
+    Parameters
+    ----------
+    atoms : Atoms
+        Atoms to translate.
+    position : np.ndarray
+        Position to be the new center of the cell.
+    which : str
+        Which axes to translate. Default = "xyz".
+
+    Returns
+    -------
+    atoms : Atoms
+        Atoms with `position` translated at the center of the cell,
+        in dimensions `which`.
+
+    Raises
+    ------
+    ValueError
+        If `atoms.cell` is None, or not all dimensions of the cell are periodic.
+
+    """
+    atoms: Atoms = atoms.copy()
+    if atoms.cell is None or not all(atoms.pbc):
+        msg = f"Atoms are not fully periodic. Cell: {atoms.cell}, pbc: {atoms.pbc}"
+        raise ValueError(msg)
+
+    cell = np.diag(atoms.cell)
+    which = which.lower()
+    if "x" in which:
+        x_translation = cell[0] / 2 - position[0]
+    else:
+        x_translation = 0
+    if "y" in which:
+        y_translation = cell[1] / 2 - position[1]
+    else:
+        y_translation = 0
+    if "z" in which:
+        z_translation = cell[2] / 2 - position[2]
+    else:
+        z_translation = 0
+    translation = np.stack((x_translation, y_translation, z_translation), axis=-1)
+    atoms.translate(translation)
+    atoms.wrap()
+    return atoms
+
+
+@overload
+def get_first(iterable: list[_T]) -> tuple[_T, list[_T]]: ...
+@overload
+def get_first(iterable: tuple[_T, ...]) -> tuple[_T, tuple[_T, ...]]: ...
+@overload
+def get_first(iterable: Sequence[_T]) -> tuple[_T, Sequence[_T]]: ...
+@overload
+def get_first(iterable: Iterator[_T]) -> tuple[_T, Iterator[_T]]: ...
+def get_first(
+    iterable: Iterator[_T] | Sequence[_T],
+) -> tuple[_T, Iterator[_T] | Sequence[_T]]:
+    """Get the first item from an iterator, without exhausting it.
+
+    Parameters
+    ----------
+    iterable : Iterator[_T] | Sequence[_T]
+        Iterable. Can be a list, tuple or generator.
+
+    Returns
+    -------
+    item : _T
+        first item in the iterable
+    Iterator[_T] | Sequence[_T]
+        Unchanged `iterable`.
+
+    """
+    if isinstance(iterable, Sequence):
+        return iterable[0], iterable
+
+    item = next(iterable)
+    return item, itertools.chain([item], iterable)

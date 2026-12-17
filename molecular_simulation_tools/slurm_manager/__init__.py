@@ -1,3 +1,5 @@
+"""Tools to manage slurm jobs."""
+
 from . import job, manager, options, utils
 
 if not utils.is_slurm_active():

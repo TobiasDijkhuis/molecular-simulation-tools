@@ -24,7 +24,6 @@ from ase.io.eon import read_eon, write_eon
 from molecular_simulation_tools.utils import (
     capitalize_each_word,
     get_directory,
-    set_current_directory,
 )
 
 if TYPE_CHECKING:
@@ -133,7 +132,7 @@ def get_calc_string(ase_calc: Callable[[], Calculator]) -> str:
 
 
 def write_calc_string(string: str, path: str | Path) -> None:
-    """Write a file string that defines how to initialze an ASE calculator.
+    """Write a file string that defines how to initialize an ASE calculator.
 
     Parameters
     ----------
@@ -161,6 +160,16 @@ def write_calc_string(string: str, path: str | Path) -> None:
 
 
 def write_eon_structure(atoms: Atoms | list[Atoms], path: str | Path) -> None:
+    """Write a structure or multiple structures in ``.con`` format.
+
+    Parameters
+    ----------
+    atoms : Atoms | list[Atoms]
+        Structure(s) to write.
+    path : str | Path
+        Filepath to write to
+
+    """
     if isinstance(atoms, Atoms):
         atoms: list[Atoms] = [atoms]
     path = Path(path)
@@ -206,6 +215,19 @@ def write_eon_job(dct: dict[str, Any], path: str | Path) -> None:
 
 
 def read_con_info(path: str | Path) -> list[dict[str, Any]]:
+    """Read the info dictionary or dictionaries in a ``.con`` file.
+
+    Parameters
+    ----------
+    path : str | Path
+        ``.con`` file to read.
+
+    Returns
+    -------
+    info_dicts : list[dict[str, Any]]
+        Loaded JSON line(s)
+
+    """
     with Path(path).open(mode="r") as file:
         info_dicts = [
             loads(line)
@@ -216,6 +238,26 @@ def read_con_info(path: str | Path) -> list[dict[str, Any]]:
 
 
 def read_con_with_info(path: str | Path) -> tuple[list[Atoms], list[dict[str, Any]]]:
+    """Read a ``.con`` file, with its info lines.
+
+    Parameters
+    ----------
+    path : str | Path
+        Path to read.
+
+    Returns
+    -------
+    atoms : list[Atoms]
+        List of geometries in the file.
+    info_dicts : list[dict[str, Any]]
+        List of info dict lines.
+
+    Raises
+    ------
+    ValueError
+        If one of the ``info_dicts`` does not have a key ``energy``.
+
+    """
     atoms: list[Atoms] = read_eon(path)
     info_dicts = read_con_info(path)
     for atom, info_dict in zip(atoms, info_dicts, strict=True):
@@ -291,15 +333,9 @@ class NEBInfo:
     num_iterations: int
     force_convergence: OneDFloatArray
 
+    @property
     def converged(self) -> bool:
-        """Whether the NEB job converged.
-
-        Returns
-        -------
-        bool
-            Whether the NEB converged.
-
-        """
+        """Whether the NEB job converged."""
         return self.status == NEBStatus.CONVERGED
 
 
@@ -409,11 +445,11 @@ def run_eon_job(path: str | Path) -> subprocess.CompletedProcess:
         Process that was run.
 
     """
-    with set_current_directory(get_directory(path)):
-        result = subprocess.run(
-            ["eonclient"],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
+    result = subprocess.run(
+        ["eonclient"],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=get_directory(path),
+    )
     return result
